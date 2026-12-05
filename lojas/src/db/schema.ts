@@ -110,6 +110,16 @@ export const lojaPagamentos = pgTable("loja_pagamentos", {
   atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Códigos dos aplicativos da plataforma (Mercado Livre, Shopee) colocados pelo painel.
+ * Valem para todas as lojas. Uma variável de mesmo nome no servidor vale mais.
+ */
+export const segredosApp = pgTable("segredos_app", {
+  chave: text("chave").primaryKey(),
+  valor: text("valor").notNull(),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const categorias = pgTable(
   "categorias",
   {

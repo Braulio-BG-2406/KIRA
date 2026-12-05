@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete } from "@/db/schema";
+import { lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete, type ConfigIcones } from "@/db/schema";
 import { conferirTokenMercadoPago, tokenMercadoPagoValido } from "@/lib/mercadopago";
 import { centavos, contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { conferirSenha, gerarHashSenha } from "@/lib/auth-hash";
@@ -12,6 +12,7 @@ import { lerReais } from "@/lib/dinheiro";
 import { UFS } from "@/lib/frete";
 import { corValida, criarSlug, soDigitos } from "@/lib/texto";
 import { apagarImagem, salvarImagem } from "@/lib/uploads";
+import { CHAVES_ICONE, ICONES_PADRAO, iconesDaLoja } from "@/lib/icones";
 
 const VOLTAR = "/admin/configuracoes";
 
@@ -77,6 +78,40 @@ export async function acaoLogo(fd: FormData) {
     if (loja.logoUrl) await apagarImagem(loja.logoUrl);
     await db.update(lojas).set({ logoUrl: url }).where(eq(lojas.id, loja.id));
   }, "Logo atualizado.");
+}
+
+/** cores e imagens dos botões de ícone da vitrine (WhatsApp, Instagram, topo, vantagens, selos) */
+export async function acaoIcones(fd: FormData) {
+  const { loja } = await contexto();
+  await executar(VOLTAR, async () => {
+    const atual = iconesDaLoja(loja.icones);
+    const padrao = marcado(fd, "coresPadrao");
+    // primeiro confere e guarda as imagens novas; só depois apaga as trocadas
+    const imagens = { ...atual.imagens };
+    const apagar: string[] = [];
+    for (const { chave } of CHAVES_ICONE) {
+      const arquivo = fd.get(`img_${chave}`);
+      if (marcado(fd, `sem_${chave}`)) {
+        if (imagens[chave]) apagar.push(imagens[chave]!);
+        delete imagens[chave];
+      } else if (arquivo instanceof File && arquivo.size > 0) {
+        const url = await salvarImagem(arquivo);
+        if (imagens[chave]) apagar.push(imagens[chave]!);
+        imagens[chave] = url;
+      }
+    }
+    const icones: ConfigIcones = {
+      cor: padrao ? ICONES_PADRAO.cor : corValida(texto(fd, "cor"), atual.cor),
+      fundo: padrao ? ICONES_PADRAO.fundo : corValida(texto(fd, "fundo"), atual.fundo),
+      borda: padrao ? ICONES_PADRAO.borda : corValida(texto(fd, "borda"), atual.borda),
+      formato: texto(fd, "formato") === "quadrado" ? "quadrado" : "redondo",
+      marcas: marcado(fd, "marcas"),
+      cartoesColoridos: marcado(fd, "cartoesColoridos"),
+      imagens,
+    };
+    await db.update(lojas).set({ icones }).where(eq(lojas.id, loja.id));
+    for (const u of apagar) await apagarImagem(u);
+  }, "Ícones atualizados. Abra o site para ver.");
 }
 
 export async function acaoNovaLoja(fd: FormData) {

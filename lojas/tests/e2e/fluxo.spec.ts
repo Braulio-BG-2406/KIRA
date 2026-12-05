@@ -323,3 +323,31 @@ test("painel exige login", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login$/);
   expect((await page.request.get("/admin/exportar?tipo=pedidos")).status()).toBe(401);
 });
+
+test("painel: cores dos ícones chegam ao site", async ({ page }) => {
+  await entrarNoPainel(page);
+  await page.goto("/admin/configuracoes");
+  await expect(page.getByText("Ícones e botões do site")).toBeVisible();
+  await page.locator('input[name="fundo"]').fill("#123456");
+  await page.locator('input[name="cor"]').fill("#ffcc00");
+  await page.locator('select[name="formato"]').selectOption("quadrado");
+  await page.getByRole("button", { name: "Salvar ícones" }).click();
+  await expect(page.getByText("Ícones atualizados")).toBeVisible();
+
+  await page.goto("/loja/infinite");
+  const busca = page.locator('header [data-icone="busca"]');
+  await expect(busca).toBeVisible();
+  await expect(busca).toHaveCSS("background-color", "rgb(18, 52, 86)");
+  await expect(busca).toHaveCSS("color", "rgb(255, 204, 0)");
+  await expect(busca).toHaveCSS("border-radius", "10px");
+  await expect(page.locator('a[aria-label="Falar no WhatsApp"] [data-icone="whatsapp"]')).toBeVisible();
+  await expect(page.locator('[data-icone="entrega"]').first()).toBeVisible();
+  await expect(page.locator('footer [data-icone="seguro"]')).toBeVisible();
+
+  // volta ao padrão para não mexer nos outros testes
+  await page.goto("/admin/configuracoes");
+  await page.locator('select[name="formato"]').selectOption("redondo");
+  await page.getByLabel("Voltar às cores padrão (dourado)").check();
+  await page.getByRole("button", { name: "Salvar ícones" }).click();
+  await expect(page.getByText("Ícones atualizados")).toBeVisible();
+});

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Categoria } from "./tipos";
+import { BotaoIcone } from "./BotaoIcone";
 
 type Props = {
   base: string;
@@ -18,10 +19,16 @@ type Props = {
   palavra?: string;
   /** "Todas as peças" ou "Todos os modelos" */
   todas?: string;
+  /** imagem própria do botão do menu (painel) */
+  imagemBotao?: string;
+  marcas?: boolean;
+  imagens?: { whatsapp?: string; instagram?: string };
+  /** cores dos ícones (o menu abre fora da vitrine, então leva as variáveis junto) */
+  estilo?: Record<string, string>;
 };
 
 /** menu em tela cheia (no celular é o único menu; no computador mostra todas as coleções e páginas) */
-export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra = "peças", todas = "Todas as peças" }: Props) {
+export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra = "peças", todas = "Todas as peças", imagemBotao, marcas = false, imagens = {}, estilo }: Props) {
   const [aberto, setAberto] = useState(false);
 
   useEffect(() => {
@@ -42,18 +49,15 @@ export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, wha
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="flex h-10 w-10 items-center justify-center rounded-full text-[#f3efe6] transition hover:bg-[#f3efe6]/8"
+        className="group inline-flex"
         aria-expanded={aberto}
         aria-label="Abrir menu"
       >
-        <span className="flex w-5 flex-col gap-[6px]" aria-hidden>
-          <span className="h-px bg-current" />
-          <span className="h-px bg-current" />
-        </span>
+        <BotaoIcone chave="menu" imagem={imagemBotao} tamanho="p" />
       </button>
       {aberto &&
         createPortal(
-          <div data-tema="joalheria" className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Menu">
+          <div data-tema="joalheria" style={estilo as React.CSSProperties} className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label="Menu">
             <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-5 sm:px-10">
               <Link href={base || "/"} onClick={fechar} aria-label={nome}>
                 {logo ? (
@@ -120,12 +124,14 @@ export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, wha
                 <div>
                   <p className="sobrelinha-j mb-4">Atendimento</p>
                   {whatsapp && (
-                    <a href={whatsapp} target="_blank" rel="noopener" className={pequeno}>
+                    <a href={whatsapp} target="_blank" rel="noopener" className={`${pequeno} group flex items-center gap-3`}>
+                      <BotaoIcone chave="whatsapp" imagem={imagens.whatsapp} marcas={marcas} tamanho="p" />
                       WhatsApp
                     </a>
                   )}
                   {instagram && (
-                    <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className={pequeno}>
+                    <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className={`${pequeno} group flex items-center gap-3`}>
+                      <BotaoIcone chave="instagram" imagem={imagens.instagram} marcas={marcas} tamanho="p" />
                       Instagram
                     </a>
                   )}

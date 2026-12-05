@@ -18,6 +18,8 @@ import { Rastreamento } from "@/components/loja/Rastreamento";
 import { rastreamentoSeguro } from "@/lib/rastreamento";
 import { tokenMercadoPago } from "@/lib/mercadopago";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
+import { iconesDaLoja, varsDosIcones } from "@/lib/icones";
+import { BotaoIcone } from "@/components/loja/BotaoIcone";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -48,7 +50,9 @@ export default async function LayoutLoja({ children, params }: Props) {
   const loja = await buscarLoja(slug);
   if (!loja) notFound();
   const [base, cats, mp, notas] = await Promise.all([baseDaLoja(slug), categoriasDaLoja(loja.id), tokenMercadoPago(loja), avaliacoesPublicas(loja.id, 0)]);
+  const icones = iconesDaLoja(loja.icones);
   const estilo = {
+    ...varsDosIcones(icones),
     "--cor-primaria": corValida(loja.corPrimaria, "#1f2937"),
     "--cor-destaque": corValida(loja.corDestaque, "#b08d57"),
   } as React.CSSProperties;
@@ -84,6 +88,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           instagram={instagram ?? null}
           palavra={palavrasDoTema(loja.tema, slug).palavra[1]}
           todas={palavrasDoTema(loja.tema, slug).todas}
+          icones={icones}
         />
       ) : relojoaria ? (
         <CabecalhoRelojoaria
@@ -148,6 +153,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           pix={!!mp || !!loja.pixChave}
           parcelas={loja.parcelasSemJuros}
           avaliacoes={notas}
+          icones={icones}
         />
       ) : relojoaria ? (
         <RodapeRelojoaria
@@ -195,19 +201,30 @@ export default async function LayoutLoja({ children, params }: Props) {
         </footer>
       )}
 
-      {loja.whatsapp && (
-        <a
-          href={linkWhatsapp(loja.whatsapp, `Olá! Vim pelo site da ${loja.nome}.`)}
-          target="_blank"
-          rel="noopener"
-          aria-label="Falar no WhatsApp"
-          className={`fixed bottom-5 right-5 z-30 flex items-center justify-center rounded-full shadow-lg ${joalheria ? "h-12 w-12 border border-[#b89a67]/40 bg-[#141414] text-[#c5a978] hover:bg-[#1c1c1c]" : relojoaria ? "h-12 w-12 bg-[#141414] text-white hover:bg-black" : "h-13 w-13 bg-[#25d366] text-white hover:brightness-95"}`}
-        >
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z" />
-          </svg>
-        </a>
-      )}
+      {loja.whatsapp &&
+        (joalheria ? (
+          <a
+            href={linkWhatsapp(loja.whatsapp, `Olá! Vim pelo site da ${loja.nome}.`)}
+            target="_blank"
+            rel="noopener"
+            aria-label="Falar no WhatsApp"
+            className="group fixed bottom-5 right-5 z-30 rounded-[var(--ic-raio,9999px)] shadow-lg"
+          >
+            <BotaoIcone chave="whatsapp" imagem={icones.imagens.whatsapp} marcas={icones.marcas} tamanho="g" />
+          </a>
+        ) : (
+          <a
+            href={linkWhatsapp(loja.whatsapp, `Olá! Vim pelo site da ${loja.nome}.`)}
+            target="_blank"
+            rel="noopener"
+            aria-label="Falar no WhatsApp"
+            className={`fixed bottom-5 right-5 z-30 flex items-center justify-center rounded-full shadow-lg ${relojoaria ? "h-12 w-12 bg-[#141414] text-white hover:bg-black" : "h-13 w-13 bg-[#25d366] text-white hover:brightness-95"}`}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z" />
+            </svg>
+          </a>
+        ))}
     </div>
   );
 }

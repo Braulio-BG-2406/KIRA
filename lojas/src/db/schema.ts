@@ -40,6 +40,22 @@ export type Endereco = {
   uf: string;
 };
 
+export type ChaveIcone = "whatsapp" | "instagram" | "busca" | "sacola" | "menu" | "qualidade" | "entrega" | "pagamento" | "troca" | "seguro";
+export type ConfigIcones = {
+  /** cor do desenho */
+  cor?: string;
+  /** cor do botão */
+  fundo?: string;
+  borda?: string;
+  formato?: "redondo" | "quadrado";
+  /** WhatsApp verde e Instagram colorido, nas cores das marcas */
+  marcas?: boolean;
+  /** bandeiras dos cartões nas cores delas (falso: na cor dos ícones) */
+  cartoesColoridos?: boolean;
+  /** imagem própria no lugar do desenho padrão */
+  imagens?: Partial<Record<ChaveIcone, string>>;
+};
+
 export type Entrega = {
   metodo: "retirada" | "entrega";
   descricao: string;
@@ -94,6 +110,8 @@ export const lojas = pgTable("lojas", {
   /** horas até um pedido não pago ser cancelado e o estoque voltar */
   horasReserva: integer("horas_reserva").notNull().default(48),
   seqPedido: integer("seq_pedido").notNull().default(0),
+  /** cores e imagens dos botões de ícone da vitrine (escolhidas no painel) */
+  icones: jsonb("icones").$type<ConfigIcones>().notNull().default({}),
   criadoEm: criadoEm(),
 });
 

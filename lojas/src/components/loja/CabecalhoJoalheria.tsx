@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Categoria } from "./tipos";
 import { IconeCarrinho } from "./IconeCarrinho";
 import { MenuJoalheria } from "./MenuJoalheria";
+import { BotaoIcone } from "./BotaoIcone";
+import { varsDosIcones, type Icones } from "@/lib/icones";
 
 type Props = {
   slug: string;
@@ -15,17 +17,11 @@ type Props = {
   instagram: string | null;
   palavra?: string;
   todas?: string;
+  icones: Icones;
 };
 
-const lupa = (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </svg>
-);
-
 /** cabeçalho escuro: logo à esquerda, menu no meio, busca e sacola à direita */
-export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra, todas }: Props) {
+export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra, todas, icones }: Props) {
   const link = "text-[14px] text-[#f3efe6]/90 transition hover:text-[#c5a978]";
   return (
     <header className="sticky top-0 z-30 border-b border-[#f3efe6]/8 bg-[#0b0b0c]/92 text-[#f3efe6] backdrop-blur-md">
@@ -53,13 +49,13 @@ export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, p
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:gap-5 lg:ml-0">
-          <Link href={`${base}/busca`} className={`${link} flex items-center gap-2 px-1.5 py-1`} aria-label="Buscar">
-            {lupa}
+        <div className="ml-auto flex items-center gap-2 sm:gap-4 lg:ml-0">
+          <Link href={`${base}/busca`} className={`${link} group flex items-center gap-2`} aria-label="Buscar">
+            <BotaoIcone chave="busca" imagem={icones.imagens.busca} tamanho="p" />
             <span className="hidden sm:inline">Buscar</span>
           </Link>
-          <IconeCarrinho slug={slug} base={base} />
-          <MenuJoalheria base={base} nome={nome} logo={logo} categorias={categorias} menu={menu} paginas={paginas} whatsapp={whatsapp} instagram={instagram} palavra={palavra} todas={todas} />
+          <IconeCarrinho slug={slug} base={base} imagem={icones.imagens.sacola} botao />
+          <MenuJoalheria imagemBotao={icones.imagens.menu} marcas={icones.marcas} imagens={{ whatsapp: icones.imagens.whatsapp, instagram: icones.imagens.instagram }} estilo={varsDosIcones(icones)} base={base} nome={nome} logo={logo} categorias={categorias} menu={menu} paginas={paginas} whatsapp={whatsapp} instagram={instagram} palavra={palavra} todas={todas} />
         </div>
       </div>
     </header>

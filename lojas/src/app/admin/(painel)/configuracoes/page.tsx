@@ -8,7 +8,10 @@ import { configMercadoPago, variavelMercadoPago } from "@/lib/mercadopago";
 import { urlDaLoja } from "@/lib/dominios";
 import { Aviso, Cabecalho, Cartao } from "@/components/admin/ui";
 import { Enviar } from "@/components/admin/Botoes";
-import { acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
+import { BotaoIcone } from "@/components/loja/BotaoIcone";
+import { bandeiras } from "@/components/loja/SelosConfianca";
+import { CHAVES_ICONE, iconesDaLoja, varsDosIcones } from "@/lib/icones";
+import { acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { loja } = await contexto();
@@ -18,6 +21,8 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     configMercadoPago(loja),
   ]);
   const f = loja.frete;
+  const ic = iconesDaLoja(loja.icones);
+  const b = bandeiras(!ic.cartoesColoridos);
   const porUF = Object.entries(f.entrega.porUF).map(([uf, v]) => `${uf}=${reaisParaCampo(v)}`).join("\n");
 
   return (
@@ -162,6 +167,61 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </Cartao>
         </div>
       </div>
+      <section id="icones" className="mt-6 scroll-mt-6">
+        <Cartao titulo="Ícones e botões do site">
+          <p className="mb-4 text-sm text-stone-600">
+            Escolha as cores dos botões redondos do site (WhatsApp, Instagram, busca, sacola, menu, vantagens da loja e selo de site seguro). Se quiser,
+            troque o desenho de qualquer botão por uma imagem sua (PNG ou JPG, de preferência quadrada).
+          </p>
+          <div className="mb-5 rounded-lg bg-[#0b0b0c] p-5" style={varsDosIcones(ic) as React.CSSProperties} data-teste="previa-icones">
+            <p className="mb-3 text-xs uppercase tracking-widest text-[#8a857c]">Como está no site agora</p>
+            <div className="flex flex-wrap items-center gap-3">
+              {CHAVES_ICONE.map(({ chave, nome }) => (
+                <span key={chave} title={nome}>
+                  <BotaoIcone chave={chave} imagem={ic.imagens[chave]} marcas={ic.marcas} tamanho="m" />
+                </span>
+              ))}
+              <span className="ml-2 flex gap-1.5">{b.visa}{b.mastercard}{b.pix}</span>
+            </div>
+          </div>
+          <form action={acaoIcones} className="space-y-5">
+            <div className="grid gap-3 sm:grid-cols-4">
+              <label className="block"><span className="rotulo">Cor do desenho</span><input type="color" name="cor" defaultValue={ic.cor} className="h-10 w-full cursor-pointer rounded border border-stone-300" /></label>
+              <label className="block"><span className="rotulo">Cor de fundo do botão</span><input type="color" name="fundo" defaultValue={ic.fundo} className="h-10 w-full cursor-pointer rounded border border-stone-300" /></label>
+              <label className="block"><span className="rotulo">Cor da borda</span><input type="color" name="borda" defaultValue={ic.borda} className="h-10 w-full cursor-pointer rounded border border-stone-300" /></label>
+              <label className="block"><span className="rotulo">Formato</span>
+                <select name="formato" defaultValue={ic.formato} className="campo">
+                  <option value="redondo">Redondo</option>
+                  <option value="quadrado">Quadrado com cantos arredondados</option>
+                </select>
+              </label>
+            </div>
+            <div className="space-y-1 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" name="marcas" defaultChecked={ic.marcas} /> WhatsApp verde e Instagram colorido (cores das marcas)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="cartoesColoridos" defaultChecked={ic.cartoesColoridos} /> Bandeiras dos cartões coloridas (desmarcado: nas cores dos ícones)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" name="coresPadrao" /> Voltar às cores padrão (dourado)</label>
+            </div>
+            <div>
+              <p className="rotulo mb-2">Imagem de cada botão (opcional)</p>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {CHAVES_ICONE.map(({ chave, nome }) => (
+                  <li key={chave} className="flex items-center gap-3 rounded-md border border-stone-200 p-2" style={varsDosIcones(ic) as React.CSSProperties}>
+                    <BotaoIcone chave={chave} imagem={ic.imagens[chave]} marcas={ic.marcas} tamanho="m" />
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="font-medium">{nome}</p>
+                      <input type="file" name={`img_${chave}`} accept="image/png,image/jpeg,image/webp" className="w-full text-xs" aria-label={`Imagem do botão ${nome}`} />
+                      {ic.imagens[chave] && (
+                        <label className="mt-1 flex items-center gap-1 text-xs text-stone-500"><input type="checkbox" name={`sem_${chave}`} /> voltar ao desenho padrão</label>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <Enviar className="botao-primario">Salvar ícones</Enviar>
+          </form>
+        </Cartao>
+      </section>
     </>
   );
 }

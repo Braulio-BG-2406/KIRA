@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { ChaveIcone } from "@/db/schema";
+import { iconesDaLoja } from "@/lib/icones";
+import { BotaoIcone } from "./BotaoIcone";
 import type { Loja } from "@/db/schema";
 import type { ProdutoVitrine } from "@/lib/catalogo";
 import { formatarReais } from "@/lib/dinheiro";
@@ -47,16 +50,17 @@ function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: st
   );
 }
 
-const SERVICOS = [
-  { icone: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4", titulo: "Produto", texto: "" },
-  { icone: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z", titulo: "Entrega", texto: "" },
-  { icone: "M3 6h18v12H3zM3 10h18M7 15h3", titulo: "Pagamento", texto: "Pix, cartão de crédito ou boleto, com compra segura." },
-  { icone: "M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3", titulo: "Troca e garantia", texto: "7 dias para trocar e 90 dias de garantia." },
+const SERVICOS: { icone: ChaveIcone; titulo: string; texto: string }[] = [
+  { icone: "qualidade", titulo: "Produto", texto: "" },
+  { icone: "entrega", titulo: "Entrega", texto: "" },
+  { icone: "pagamento", titulo: "Pagamento", texto: "Pix, cartão de crédito ou boleto, com compra segura." },
+  { icone: "troca", titulo: "Troca e garantia", texto: "7 dias para trocar e 90 dias de garantia." },
 ];
 
 /** início escuro (Infinite e BG): abertura com foto, coleções em painéis, novidades, destaque largo e serviços */
 export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes, instagramPosts }: Props) {
   const abertura = visual.abertura;
+  const icones = iconesDaLoja(loja.icones);
   const imagemAbertura = abertura?.imagem || capa;
   const [umaPalavra, variasPalavras] = visual.palavra ?? ["peça", "peças"];
   const instagram = loja.instagram?.replace(/^@/, "");
@@ -182,9 +186,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
         <ul className="painel-j grid gap-8 px-6 py-10 sm:grid-cols-2 sm:px-10 lg:grid-cols-4">
           {servicos.map((s) => (
             <li key={s.titulo}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#b89a67" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d={s.icone} />
-              </svg>
+              <BotaoIcone chave={s.icone} imagem={icones.imagens[s.icone]} tamanho="g" />
               <p className="mt-3 text-[15px] text-[#f3efe6]">{s.titulo}</p>
               <p className="mt-1 text-[14px] leading-relaxed text-[#c2bdb4]">{s.texto}</p>
             </li>

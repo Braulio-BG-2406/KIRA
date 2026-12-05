@@ -64,6 +64,13 @@
       "when": 1796508972194,
       "tag": "0008_instagram_no_site",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796513359254,
+      "tag": "0009_icones_da_loja",
+      "breakpoints": true
     }
   ]
 }

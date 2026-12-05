@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Categoria } from "./tipos";
 import { FormasDePagamento, SeloSiteSeguro } from "./SelosConfianca";
+import { BotaoIcone } from "./BotaoIcone";
+import type { Icones } from "@/lib/icones";
 
 type Props = {
   nome: string;
@@ -19,10 +21,11 @@ type Props = {
   pix: boolean;
   parcelas: number;
   avaliacoes?: { total: number; media: number };
+  icones?: Icones;
 };
 
 /** rodapé escuro: logo, coleções, atendimento, páginas institucionais, pagamento e dados da empresa */
-export function RodapeJoalheria({ nome, slogan, logo, base, categorias, institucional, ajuda, whatsapp, instagram, email, empresa, cartao, pix, parcelas, avaliacoes }: Props) {
+export function RodapeJoalheria({ nome, slogan, logo, base, categorias, institucional, ajuda, whatsapp, instagram, email, empresa, cartao, pix, parcelas, avaliacoes, icones }: Props) {
   const titulo = "sobrelinha-j mb-4";
   const link = "block py-1 text-[14px] text-[#c2bdb4] transition hover:text-[#f3efe6]";
   return (
@@ -55,12 +58,14 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
           <div>
             <p className={titulo}>Atendimento</p>
             {whatsapp && (
-              <a href={whatsapp} target="_blank" rel="noopener" className={link}>
+              <a href={whatsapp} target="_blank" rel="noopener" className={`${link} group flex items-center gap-3`}>
+                <BotaoIcone chave="whatsapp" imagem={icones?.imagens.whatsapp} marcas={icones?.marcas} tamanho="p" />
                 WhatsApp
               </a>
             )}
             {instagram && (
-              <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className={link}>
+              <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className={`${link} group flex items-center gap-3`}>
+                <BotaoIcone chave="instagram" imagem={icones?.imagens.instagram} marcas={icones?.marcas} tamanho="p" />
                 Instagram
               </a>
             )}
@@ -95,7 +100,7 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
         <div className="mt-12 grid gap-8 border-t border-[#30302d] pt-8 lg:grid-cols-[1.4fr_1fr]">
           <div>
             <p className={titulo}>Formas de pagamento</p>
-            <FormasDePagamento cartao={cartao} pix={pix} />
+            <FormasDePagamento cartao={cartao} pix={pix} coloridos={icones?.cartoesColoridos ?? true} />
             {cartao ? (
               <>
                 <p className="mt-3 text-[14px] text-[#c2bdb4]">
@@ -109,7 +114,7 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
           </div>
           <div className="lg:text-right">
             <p className={titulo}>Compra segura</p>
-            <SeloSiteSeguro />
+            <SeloSiteSeguro imagem={icones?.imagens.seguro} />
             <p className="mt-3 text-[13px] text-[#8a857c]">Conexão criptografada (HTTPS) · Troca em até 7 dias · Garantia de 90 dias</p>
             {avaliacoes && avaliacoes.total > 0 && (
               <p className="mt-2 text-[13px] text-[#c2bdb4]">

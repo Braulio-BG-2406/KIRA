@@ -10,6 +10,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { videosVitrine } from "@/db/schema";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
+import { instagramDaLoja } from "@/lib/instagram-site";
 import { formatarReais } from "@/lib/dinheiro";
 import type { VideoDaVitrine } from "@/components/loja/VideosVitrine";
 
@@ -30,10 +31,11 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
 
   if (loja.tema === "joalheria") {
     // o catálogo inteiro (centenas de peças) fica em /catalogo; aqui só capas, novidades e seleção
-    const [tudo, listaVideos, avaliacoes] = await Promise.all([
+    const [tudo, listaVideos, avaliacoes, instagramPosts] = await Promise.all([
       listarVitrine({ lojaId: loja.id, limite: 5000 }),
       db.select().from(videosVitrine).where(and(eq(videosVitrine.lojaId, loja.id), eq(videosVitrine.ativo, true))).orderBy(asc(videosVitrine.ordem), asc(videosVitrine.id)).limit(12),
       avaliacoesPublicas(loja.id, 12),
+      instagramDaLoja(loja.id, 8),
     ]);
     // o vídeo só leva ao produto se ele estiver à venda
     const videos: VideoDaVitrine[] = listaVideos.map((v) => {
@@ -55,7 +57,7 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
       .slice(0, 10);
     // sem banner próprio, a abertura mostra o produto disponível mais valioso (com foto)
     const capa = [...comFoto].sort((a, b) => b.precoMin - a.precoMin)[0]?.imagens[0];
-    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} />;
+    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} instagramPosts={instagramPosts} />;
   }
 
   if (loja.tema === "relojoaria") {

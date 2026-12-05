@@ -57,6 +57,13 @@
       "when": 1796507889943,
       "tag": "0007_avaliacoes_e_videos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796508972194,
+      "tag": "0008_instagram_no_site",
+      "breakpoints": true
     }
   ]
 }

@@ -494,3 +494,38 @@ export const videosVitrine = pgTable(
 
 export type Avaliacao = typeof avaliacoes.$inferSelect;
 export type VideoVitrine = typeof videosVitrine.$inferSelect;
+
+/** conta do Instagram da loja, atualizada pelo n8n (seguidores mostrados no site) */
+export const instagramContas = pgTable("instagram_contas", {
+  lojaId: integer("loja_id")
+    .primaryKey()
+    .references(() => lojas.id, { onDelete: "cascade" }),
+  usuario: text("usuario").notNull(),
+  seguidores: integer("seguidores"),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type TipoPostInstagram = "foto" | "carrossel" | "reels" | "video";
+
+/** últimos posts e Reels do Instagram, com a capa guardada na loja (o link do Instagram expira) */
+export const instagramPosts = pgTable(
+  "instagram_posts",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    /** id do post no Instagram */
+    igId: text("ig_id").notNull(),
+    tipo: text("tipo").$type<TipoPostInstagram>().notNull(),
+    link: text("link").notNull(),
+    imagem: text("imagem").notNull(),
+    legenda: text("legenda"),
+    curtidas: integer("curtidas"),
+    comentarios: integer("comentarios"),
+    visualizacoes: integer("visualizacoes"),
+    publicadoEm: timestamp("publicado_em", { withTimezone: true }).notNull(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("instagram_posts_loja_ig").on(t.lojaId, t.igId), index("instagram_posts_loja_data").on(t.lojaId, t.publicadoEm)],
+);
+
+export type InstagramPost = typeof instagramPosts.$inferSelect;

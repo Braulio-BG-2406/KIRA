@@ -13,6 +13,7 @@ import { resumoDoMes } from "@/lib/financeiro";
 import { hojeSP } from "@/lib/datas";
 import { NOMES_STATUS } from "@/lib/rotulos";
 import { urlPublica } from "@/lib/mercadopago";
+import { CorpoInstagram, sincronizarInstagram } from "@/lib/instagram-site";
 import { CorpoProdutoKira, cadastrarProdutoDaKira } from "@/lib/cadastro-kira";
 import { ErroNegocio } from "@/lib/erros";
 
@@ -132,7 +133,8 @@ export async function POST(req: Request, { params }: Ctx) {
   if (!kiraAutorizada(req)) return Response.json({ erro: "não autorizado" }, { status: 401 });
   const { acao } = await params;
   if (acao === "produtos") return cadastrarProduto(req);
-  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST manutencao"] }, { status: 404 });
+  if (acao === "instagram") return receberInstagram(req);
+  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST instagram", "POST manutencao"] }, { status: 404 });
   const pedidosCancelados = await cancelarPedidosVencidos();
   // pedidos novos de Mercado Livre e Shopee que algum aviso não trouxe + estoque em dia
   const marketplaces = await manutencaoDosCanais();
@@ -182,4 +184,26 @@ async function cadastrarProduto(req: Request) {
     if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
     throw e;
   }
+}
+
+/** o n8n manda a conta e os últimos posts do Instagram para a página inicial */
+async function receberInstagram(req: Request) {
+  const slug = new URL(req.url).searchParams.get("loja");
+  if (!slug) return Response.json({ ok: false, erro: "informe a loja: ?loja=bg-imports" }, { status: 400 });
+  const loja = (await todasAsLojas()).find((l) => l.slug === slug);
+  if (!loja) return Response.json({ ok: false, erro: `loja "${slug}" não existe` }, { status: 404 });
+  const texto = await req.text();
+  if (texto.length > 512 * 1024) return Response.json({ ok: false, erro: "corpo grande demais" }, { status: 413 });
+  let corpo: unknown;
+  try {
+    corpo = JSON.parse(texto);
+  } catch {
+    return Response.json({ ok: false, erro: "O corpo precisa ser JSON." }, { status: 400 });
+  }
+  const lido = CorpoInstagram.safeParse(corpo);
+  if (!lido.success) {
+    const i = lido.error.issues[0];
+    return Response.json({ ok: false, erro: i?.message ?? "Confira os campos.", campo: i?.path.join(".") || undefined }, { status: 400 });
+  }
+  return Response.json({ ok: true, ...(await sincronizarInstagram(loja, lido.data)) });
 }

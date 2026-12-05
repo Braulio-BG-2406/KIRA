@@ -257,6 +257,25 @@ test("BG Imports: a Kira cadastra o relógio, o cliente compra direto e acha o p
   await expect(page).toHaveURL(/\/loja\/bg-imports\/pedido$/);
 });
 
+test("site mostra quantas pessoas estão vendo agora (número real)", async ({ browser }) => {
+  const a = await browser.newContext();
+  const b = await browser.newContext();
+  const pa = await a.newPage();
+  const pb = await b.newPage();
+  // produto que nenhum outro teste abre
+  const presenca = pa.waitForResponse((r) => r.url().includes("/presenca"));
+  await pa.goto("/loja/bg-imports/produto/bg-classico");
+  await presenca;
+  // sozinho, não aparece nada
+  await expect(pa.getByText(/pessoas vendo este produto agora/)).toHaveCount(0);
+  await pb.goto("/loja/bg-imports/produto/bg-classico");
+  await expect(pb.getByText("2 pessoas vendo este produto agora")).toBeVisible();
+  await pb.goto("/loja/bg-imports");
+  await expect(pb.getByText(/\d+ pessoas no site agora/)).toBeVisible();
+  await a.close();
+  await b.close();
+});
+
 test("painel: Mercado Pago se liga pelo painel", async ({ page }) => {
   await entrarNoPainel(page);
   await page.goto("/admin/configuracoes");

@@ -7,6 +7,9 @@ import type { Categoria } from "./tipos";
 import { CarrosselProdutos, GradeProdutos } from "./CartaoProduto";
 import { VideosVitrine, type VideoDaVitrine } from "./VideosVitrine";
 import { AvaliacoesClientes } from "./AvaliacoesClientes";
+import { PessoasVendo } from "./PessoasVendo";
+import { InstagramNoSite } from "./InstagramNoSite";
+import type { InstagramNoSite as DadosInstagram } from "@/lib/instagram-site";
 import type { ResumoAvaliacoes } from "@/lib/avaliacoes";
 
 type Props = {
@@ -21,6 +24,7 @@ type Props = {
   capa?: string;
   videos?: VideoDaVitrine[];
   avaliacoes?: ResumoAvaliacoes;
+  instagramPosts?: DadosInstagram;
 };
 
 function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: string; alto?: boolean }) {
@@ -51,7 +55,7 @@ const SERVICOS = [
 ];
 
 /** início escuro (Infinite e BG): abertura com foto, coleções em painéis, novidades, destaque largo e serviços */
-export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes }: Props) {
+export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes, instagramPosts }: Props) {
   const abertura = visual.abertura;
   const imagemAbertura = abertura?.imagem || capa;
   const [umaPalavra, variasPalavras] = visual.palavra ?? ["peça", "peças"];
@@ -89,6 +93,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
                 {abertura?.botao ?? `Ver ${variasPalavras}`} <span aria-hidden>→</span>
               </Link>
             </div>
+            <PessoasVendo slug={loja.slug} className="mt-6" />
           </div>
         </div>
       </section>
@@ -187,14 +192,18 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
         </ul>
       </section>
 
-      {/* Instagram */}
-      {instagram && (
-        <section className="mx-auto max-w-3xl px-6 pt-24 text-center">
-          <p className="sobrelinha-j">Lançamentos em primeira mão</p>
-          <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className="mt-4 block font-titulo text-4xl text-[#f3efe6] transition hover:text-[#c5a978] sm:text-5xl">
-            @{instagram}
-          </a>
-        </section>
+      {/* Instagram: posts e Reels mandados pelo n8n; sem eles, só o @ da conta */}
+      {instagramPosts && instagramPosts.posts.length > 0 ? (
+        <InstagramNoSite dados={instagramPosts} />
+      ) : (
+        instagram && (
+          <section className="mx-auto max-w-3xl px-6 pt-24 text-center">
+            <p className="sobrelinha-j">Lançamentos em primeira mão</p>
+            <a href={`https://instagram.com/${instagram}`} target="_blank" rel="noopener" className="mt-4 block font-titulo text-4xl text-[#f3efe6] transition hover:text-[#c5a978] sm:text-5xl">
+              @{instagram}
+            </a>
+          </section>
+        )
       )}
     </>
   );

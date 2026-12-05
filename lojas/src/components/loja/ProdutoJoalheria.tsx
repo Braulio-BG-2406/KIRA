@@ -4,6 +4,7 @@ import type { ProdutoVitrine } from "@/lib/catalogo";
 import { formatarReais } from "@/lib/dinheiro";
 import { linkWhatsapp } from "@/lib/texto";
 import { Comprar } from "./Comprar";
+import { PessoasVendo } from "./PessoasVendo";
 import { CarrosselProdutos } from "./CartaoProduto";
 import { Galeria } from "./Galeria";
 
@@ -73,6 +74,7 @@ export function ProdutoJoalheria({
               ) : null}
               {codigo && <span className="text-[#8a857c]">Cód. {codigo}</span>}
             </div>
+            <PessoasVendo slug={loja.slug} produto={p.slug} className="mt-3" />
 
             <div className="mt-6">
               <Comprar

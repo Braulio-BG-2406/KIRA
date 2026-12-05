@@ -73,11 +73,15 @@ der tempo esgotado, diga ao usuário para reconectar o n8n nas configurações d
 conectores do claude.ai; durante a montagem das lojas na VPS o n8n fica lento, e isso é
 normal.
 
-**Kira e lojas.** A API só de leitura das lojas responde perguntas como "quanto vendi
+**Kira e lojas.** A API das lojas responde perguntas como "quanto vendi
 hoje?", "tem pedido para enviar?", "o que está acabando?" e monta posts:
-`GET /api/kira/{resumo, pedidos, estoque-baixo, produtos, divulgar, clientes}` e
+`GET /api/kira/{resumo, pedidos, estoque-baixo, produtos, divulgar, clientes}`,
 `POST /api/kira/manutencao` (a cada 15 min: cancela pedidos vencidos e sincroniza
-Mercado Livre e Shopee), com `?loja=bg-imports` ou `?loja=infinite`. Dentro da VPS o
+Mercado Livre e Shopee) e `POST /api/kira/produtos?loja=bg-imports` (cadastra o produto
+com foto quando o dono toca em "Publicar" no Telegram; corpo JSON `{ nome, precoCentavos,
+estoque, descricao, categoria?, imagemBase64 | imagemUrl, mimeType? }`, devolve
+`{ ok, id, slug, link }`; formato completo no README das lojas), com `?loja=bg-imports`
+ou `?loja=infinite`. Dentro da VPS o
 n8n alcança as lojas em `http://lojas:3000` (mesma rede Docker), sem passar pela
 internet. O cabeçalho é `Authorization: Bearer <KIRA_API_TOKEN>`: o token está no `.env`
 das lojas na VPS e o usuário mesmo cola numa credencial "Header Auth" do n8n. O Claude

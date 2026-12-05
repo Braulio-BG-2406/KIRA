@@ -166,6 +166,23 @@ Mudanças posteriores nas duas lojas (ex.: catálogo em páginas, páginas de aj
 BG, 08/11/2026) chegam ao ar só com o comando 1 de novo; o catálogo da Infinite não precisa
 ser importado outra vez.
 
+### 6c. BG pronta para vender e cadastro pela Kira (05/12/2026)
+
+Branch `claude/sleepy-meitner-iz34af` (feita a partir da da Infinite): rota
+`POST /api/kira/produtos` para a Kira cadastrar produto com foto, Mercado Pago ligado pelo
+painel (Configurações → Mercado Pago; migração `0004` cria a tabela `loja_pagamentos`),
+botão "Comprar agora" e "Seus pedidos neste aparelho" no acompanhamento. Para levar ao ar
+(monta tudo de novo, 5 a 15 min, Kira lenta nesse tempo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Braulio-BG-2406/KIRA/refs/heads/claude/sleepy-meitner-iz34af/lojas/scripts/instalar-vps.sh -o instalar-lojas.sh && RAMO=claude/sleepy-meitner-iz34af bash instalar-lojas.sh
+```
+
+Enquanto essa branch não for incorporada, as próximas atualizações também precisam de
+`RAMO=claude/sleepy-meitner-iz34af` (sem ele, o instalador volta para a branch da Infinite e
+a rota da Kira some). No n8n, a chamada é feita para `http://lojas:3000/api/kira/produtos?loja=bg-imports`
+(rede Docker interna), com a mesma credencial "Header Auth" das outras chamadas da Kira.
+
 ### 7. Segurança do SSH
 
 `fail2ban-client status sshd` mostra quem está bloqueado. Se o próprio usuário for

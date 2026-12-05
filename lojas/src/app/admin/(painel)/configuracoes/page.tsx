@@ -4,18 +4,21 @@ import { db } from "@/db";
 import { usuarios } from "@/db/schema";
 import { contexto } from "@/lib/painel";
 import { reaisParaCampo } from "@/lib/dinheiro";
-import { tokenMercadoPago } from "@/lib/mercadopago";
+import { configMercadoPago, variavelMercadoPago } from "@/lib/mercadopago";
 import { urlDaLoja } from "@/lib/dominios";
 import { Aviso, Cabecalho, Cartao } from "@/components/admin/ui";
 import { Enviar } from "@/components/admin/Botoes";
-import { acaoLogo, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
+import { acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { loja } = await contexto();
-  const [sp, equipe] = await Promise.all([searchParams, db.select({ email: usuarios.email, nome: usuarios.nome }).from(usuarios).orderBy(asc(usuarios.id))]);
+  const [sp, equipe, mp] = await Promise.all([
+    searchParams,
+    db.select({ email: usuarios.email, nome: usuarios.nome }).from(usuarios).orderBy(asc(usuarios.id)),
+    configMercadoPago(loja),
+  ]);
   const f = loja.frete;
   const porUF = Object.entries(f.entrega.porUF).map(([uf, v]) => `${uf}=${reaisParaCampo(v)}`).join("\n");
-  const mpVar = `MERCADOPAGO_TOKEN_${loja.slug.toUpperCase().replace(/-/g, "_")}`;
 
   return (
     <>
@@ -57,7 +60,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
             </div>
             <p className="mt-2 text-xs text-stone-500">As parcelas sem juros precisam estar ligadas também na sua conta do Mercado Pago (você assume os juros).</p>
             <p className="mt-3 text-xs text-stone-500">
-              Mercado Pago: {tokenMercadoPago(loja.slug) ? <span className="text-green-700">ligado</span> : <>desligado. Para ligar, coloque o Access Token na variável <code>{mpVar}</code> do servidor.</>}
+              Mercado Pago (cartão, Pix e boleto): {mp ? <span className="text-green-700">ligado</span> : "desligado"}. Para ligar ou trocar, use o quadro &quot;Mercado Pago&quot; ao lado.
             </p>
           </Cartao>
 
@@ -89,6 +92,34 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </form>
 
         <div className="space-y-6">
+          <Cartao titulo="Mercado Pago">
+            {mp ? (
+              <p className="text-sm">
+                <span className="font-medium text-green-700">Ligado.</span> O cliente paga com cartão (com parcelas), Pix ou boleto na página do Mercado Pago, e o pedido muda para
+                &quot;pago&quot; sozinho. Token terminado em <code>…{mp.token.slice(-4)}</code>.
+              </p>
+            ) : (
+              <p className="text-sm text-stone-600">Desligado. Ligue para aceitar cartão de crédito no site.</p>
+            )}
+            {mp?.origem === "servidor" ? (
+              <p className="mt-2 text-xs text-stone-500">Este token está no servidor (variável {variavelMercadoPago(loja.slug)}) e vale mais que o do painel.</p>
+            ) : (
+              <form action={acaoMercadoPago} className="mt-3 space-y-2">
+                <label className="block">
+                  <span className="rotulo">{mp ? "Trocar o Access Token" : "Access Token de produção"}</span>
+                  <input name="token" type="password" placeholder="APP_USR-..." className="campo font-mono text-xs" autoComplete="off" spellCheck={false} />
+                </label>
+                <div className="flex gap-2">
+                  <Enviar className="botao-secundario">{mp ? "Trocar" : "Ligar Mercado Pago"}</Enviar>
+                  {mp && <button name="remover" value="on" className="botao-perigo">Desligar</button>}
+                </div>
+                <p className="text-xs text-stone-500">
+                  Onde achar: mercadopago.com.br/developers → Suas integrações → crie uma aplicação (Checkout Pro) → Credenciais de produção → Access Token. Ele é
+                  conferido no Mercado Pago antes de salvar e nunca aparece de volta aqui.
+                </p>
+              </form>
+            )}
+          </Cartao>
           <Cartao titulo="Logo">
             {loja.logoUrl && <img src={loja.logoUrl} alt="Logo" className="mb-3 max-h-20 w-auto" />}
             <form action={acaoLogo} className="space-y-2">

@@ -1,12 +1,12 @@
 "use server";
 
-import { and, asc, eq, inArray, max, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { categorias, compraItens, movimentosEstoque, pedidoItens, produtoImagens, produtos, variantes } from "@/db/schema";
 import { contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { ErroNegocio } from "@/lib/erros";
 import { lerReais } from "@/lib/dinheiro";
-import { criarSlug } from "@/lib/texto";
+import { slugLivre } from "@/lib/produtos";
 import { apagarImagem, salvarImagem } from "@/lib/uploads";
 
 type VarianteForm = { id?: number; nome: string; sku: string; codigoBarras: string; preco: string; precoDe: string; custo: string; estoque: string; ativo: boolean };
@@ -81,16 +81,7 @@ export async function acaoSalvarProduto(fd: FormData) {
     };
 
     const salvo = await db.transaction(async (tx) => {
-      // endereço da página: o nome em minúsculas, com número no fim se já existir
-      const base = criarSlug(texto(fd, "slug") || nome);
-      let slug = base;
-      for (let n = 2; ; n++) {
-        const filtro = [eq(produtos.lojaId, loja.id), eq(produtos.slug, slug)];
-        if (id) filtro.push(ne(produtos.id, id));
-        const [existe] = await tx.select({ id: produtos.id }).from(produtos).where(and(...filtro));
-        if (!existe) break;
-        slug = `${base}-${n}`;
-      }
+      const slug = await slugLivre(tx, loja.id, texto(fd, "slug") || nome, id);
 
       let produtoId: number;
       if (id) {

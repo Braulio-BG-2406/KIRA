@@ -15,7 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const id = String(corpo.data?.id ?? url.searchParams.get("data.id") ?? url.searchParams.get("id") ?? "");
   if (tipo !== "payment" || !id) return new Response("ok");
 
-  const pagamento = await consultarPagamento(loja.slug, id);
+  const pagamento = await consultarPagamento(loja, id);
   if (!pagamento || pagamento.status !== "approved") return new Response("ok");
   const pedidoId = Number(pagamento.external_reference);
   if (!Number.isInteger(pedidoId)) return new Response("ok");

@@ -98,7 +98,9 @@ Aprendido nas conversas. Siga sem precisar perguntar.
    conectar a conta no painel (Canais). Shopee: `SHOPEE_PARTNER_ID`/`SHOPEE_PARTNER_KEY`
    (precisa de aprovação da Shopee). Google Merchant e catálogo do Instagram: feed em
    `https://<domínio>/feed.xml` (produto sem foto ou que cita outra marca fica de fora).
-   Mercado Pago: `MERCADOPAGO_TOKEN_<SLUG>` (slug em maiúsculas, hífen vira `_`).
+   Mercado Pago: o dono cola o Access Token em Configurações → Mercado Pago no painel
+   (conferido antes de salvar; nunca peça o token no chat). Alternativa no servidor:
+   `MERCADOPAGO_TOKEN_<SLUG>` no `.env` (slug em maiúsculas, hífen vira `_`).
 6. **Testar.**
    ```bash
    cd lojas

@@ -54,7 +54,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const d = lido.data;
   const pagamentoOk =
     (d.pagamento === "pix" && loja.pixChave) ||
-    (d.pagamento === "mercadopago" && tokenMercadoPago(loja.slug)) ||
+    (d.pagamento === "mercadopago" && (await tokenMercadoPago(loja))) ||
     (d.pagamento === "whatsapp" && loja.whatsapp);
   if (!pagamentoOk) return Response.json({ erro: "Forma de pagamento indisponível." }, { status: 400 });
 

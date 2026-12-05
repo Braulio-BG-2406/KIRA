@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { db } from "@/db";
 import { pedidoHistorico, pedidoItens, pedidos } from "@/db/schema";
-import { buscarLoja } from "@/lib/lojas";
+import { baseDaLoja, buscarLoja } from "@/lib/lojas";
 import { formatarReais } from "@/lib/dinheiro";
 import { formatarDataHora } from "@/lib/datas";
 import { gerarPixCopiaECola } from "@/lib/pix";
@@ -12,6 +12,7 @@ import { linkWhatsapp } from "@/lib/texto";
 import { NOMES_PAGAMENTO, NOMES_STATUS } from "@/lib/rotulos";
 import { Copiar } from "@/components/loja/Copiar";
 import { EventoCompra } from "@/components/loja/EventoCompra";
+import { GuardarPedido } from "@/components/loja/MeusPedidos";
 
 export const metadata = { title: "Seu pedido", robots: { index: false } };
 
@@ -51,11 +52,18 @@ export default async function PaginaPedido({
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       {pedido.status !== "cancelado" && <EventoCompra codigo={pedido.codigo} valorCentavos={pedido.totalCentavos} />}
+      <GuardarPedido slug={slug} pedido={{ codigo: pedido.codigo, numero: pedido.numero, totalCentavos: pedido.totalCentavos, criadoEm: pedido.criadoEm.toISOString() }} />
       <p className="text-sm text-stone-500">Pedido #{pedido.numero} · código {pedido.codigo}</p>
       <h1 className="mt-1 font-titulo text-4xl text-marca">
         {pedido.status === "cancelado" ? "Pedido cancelado" : aguardando ? "Pedido recebido!" : NOMES_STATUS[pedido.status]}
       </h1>
-      <p className="mt-2 text-sm text-stone-600">Guarde este link para acompanhar o pedido.</p>
+      <p className="mt-2 text-sm text-stone-600">
+        Para acompanhar, volte a este link ou use &quot;Acompanhar pedido&quot; no{" "}
+        <a href={`${await baseDaLoja(slug)}/pedido`} className="underline">
+          site
+        </a>{" "}
+        com o código <strong className="font-mono">{pedido.codigo}</strong>. Pedidos feitos neste aparelho ficam guardados lá.
+      </p>
 
       {(await searchParams).erro === "pagamento" && (
         <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Não conseguimos abrir o pagamento agora. Tente de novo em instantes.</p>

@@ -46,7 +46,9 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
     const colecoes = cats
       .map((c) => {
         const daCategoria = todos.filter((p) => p.categoriaId === c.id);
-        return { ...c, total: daCategoria.length, capa: daCategoria.find((p) => p.imagens.length)?.imagens[0] };
+        // capa: peça disponível com foto; sem nenhuma, qualquer uma com foto
+        const capa = daCategoria.find((p) => p.imagens.length && p.estoqueTotal > 0) ?? daCategoria.find((p) => p.imagens.length);
+        return { ...c, total: daCategoria.length, capa: capa?.imagens[0] };
       })
       .filter((c) => c.total > 0);
     return <InicioRelojoaria loja={loja} base={base} categorias={colecoes} destaques={destaques} todos={todos} ordem={ordem} />;

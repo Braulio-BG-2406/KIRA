@@ -169,6 +169,52 @@ test("BG Imports: abertura de relojoaria e desconto no Pix no pedido", async ({ 
   await expect(page.getByText("Total: R$ 246,99")).toBeVisible();
 });
 
+test("BG Imports: a Kira cadastra o relógio, o cliente compra direto e acha o pedido sem cadastro", async ({ page, request }) => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const corpo = { nome: "BG Navigator Preto", precoCentavos: 38900, estoque: 2, descricao: "Caixa de 44 mm em aço escovado.", categoria: "relogios", imagemBase64: png, mimeType: "image/png" };
+  expect((await request.post("/api/kira/produtos?loja=bg-imports", { data: corpo })).status()).toBe(401);
+  const r = await request.post("/api/kira/produtos?loja=bg-imports", { data: corpo, headers: { Authorization: "Bearer token-de-teste-da-kira-123" } });
+  expect(r.status()).toBe(201);
+  const novo = await r.json();
+  expect(novo).toMatchObject({ ok: true, slug: "bg-navigator-preto", avisos: [] });
+  expect(novo.link).toMatch(/\/loja\/bg-imports\/produto\/bg-navigator-preto$/);
+  expect((await request.get(novo.imagem)).headers()["content-type"]).toBe("image/png");
+
+  // o link devolvido abre a página do produto, com a foto
+  await page.goto(new URL(novo.link).pathname);
+  await expect(page.getByRole("heading", { level: 1, name: "BG Navigator Preto" })).toBeVisible();
+  await page.getByRole("button", { name: "Comprar agora" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await expect(page.getByText("BG Navigator Preto")).toBeVisible();
+  await page.getByRole("textbox", { name: "Nome completo", exact: true }).fill("Paulo Teste");
+  await page.getByRole("textbox", { name: "E-mail", exact: true }).fill("paulo@teste.com");
+  await page.getByRole("textbox", { name: "WhatsApp", exact: true }).fill("(11) 96666-5555");
+  await page.getByRole("radio", { name: /Retirar/ }).check();
+  await page.getByRole("radio", { name: /Pix com 5% de desconto/ }).check();
+  await page.getByRole("button", { name: "Fechar pedido" }).click();
+  await page.waitForURL(/\/pedido\/[A-Z0-9]+$/);
+  const codigo = page.url().split("/").pop()!;
+  await expect(page.getByAltText("QR Code do Pix")).toBeVisible();
+
+  // "Acompanhar pedido": sem conta, os pedidos deste aparelho aparecem na lista
+  await page.goto("/loja/bg-imports/pedido");
+  await expect(page.getByRole("heading", { name: "Seus pedidos neste aparelho" })).toBeVisible();
+  await page.getByRole("link", { name: new RegExp(`código ${codigo}`) }).click();
+  await expect(page).toHaveURL(new RegExp(`/pedido/${codigo}$`));
+  // endereço "minha conta" leva ao acompanhamento
+  await page.goto("/loja/bg-imports/conta");
+  await expect(page).toHaveURL(/\/loja\/bg-imports\/pedido$/);
+});
+
+test("painel: Mercado Pago se liga pelo painel", async ({ page }) => {
+  await entrarNoPainel(page);
+  await page.goto("/admin/configuracoes");
+  await expect(page.getByText("Desligado. Ligue para aceitar cartão de crédito no site.")).toBeVisible();
+  await page.getByPlaceholder("APP_USR-...").fill("não é um token");
+  await page.getByRole("button", { name: "Ligar Mercado Pago" }).click();
+  await expect(page.getByText("Isso não parece um Access Token do Mercado Pago")).toBeVisible();
+});
+
 test("painel enxuto: canais e abas", async ({ page }) => {
   await entrarNoPainel(page);
   await page.goto("/admin/canais");

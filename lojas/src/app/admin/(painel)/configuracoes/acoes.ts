@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { lojas, usuarios, FRETE_PADRAO, type ConfigFrete } from "@/db/schema";
+import { lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete } from "@/db/schema";
+import { conferirTokenMercadoPago, tokenMercadoPagoValido } from "@/lib/mercadopago";
 import { centavos, contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { conferirSenha, gerarHashSenha } from "@/lib/auth-hash";
 import { ErroNegocio } from "@/lib/erros";
@@ -110,4 +111,25 @@ export async function acaoNovoUsuario(fd: FormData) {
     if (senha.length < 10) throw new ErroNegocio("A senha precisa ter pelo menos 10 caracteres.");
     await db.insert(usuarios).values({ nome: texto(fd, "nome") || email.split("@")[0], email, senhaHash: await gerarHashSenha(senha) });
   }, "Usuário criado.");
+}
+
+/** Mercado Pago pelo painel: o dono cola o Access Token; ele é conferido antes de salvar */
+export async function acaoMercadoPago(fd: FormData) {
+  const { loja } = await contexto();
+  await executar(VOLTAR, async () => {
+    if (marcado(fd, "remover")) {
+      await db.delete(lojaPagamentos).where(eq(lojaPagamentos.lojaId, loja.id));
+      return { ok: "Mercado Pago desligado nesta loja." };
+    }
+    const token = String(fd.get("token") ?? "").replace(/\s/g, "");
+    if (!token) throw new ErroNegocio("Cole o Access Token do Mercado Pago.");
+    if (!tokenMercadoPagoValido(token)) throw new ErroNegocio("Isso não parece um Access Token do Mercado Pago (começa com APP_USR-).");
+    const conferido = await conferirTokenMercadoPago(token);
+    if (!conferido.ok) throw new ErroNegocio(conferido.motivo);
+    await db
+      .insert(lojaPagamentos)
+      .values({ lojaId: loja.id, mercadopagoToken: token })
+      .onConflictDoUpdate({ target: lojaPagamentos.lojaId, set: { mercadopagoToken: token, atualizadoEm: new Date() } });
+    return { ok: `Mercado Pago ligado (conta ${conferido.conta}). O cartão já aparece no checkout.` };
+  });
 }

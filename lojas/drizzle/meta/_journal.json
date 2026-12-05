@@ -29,6 +29,13 @@
       "when": 1794092223858,
       "tag": "0003_infinite_joalheria",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796471092164,
+      "tag": "0004_pagamento_no_painel",
+      "breakpoints": true
     }
   ]
 }

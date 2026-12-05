@@ -205,16 +205,32 @@ export function Comprar({
                 +
               </button>
             </div>
-            {v.estoque <= 3 && <span className="text-xs text-destaque">Últimas {v.estoque} unidade(s)</span>}
+            {v.estoque <= 3 && <span className="text-xs text-destaque">{v.estoque === 1 ? "Última unidade" : `Últimas ${v.estoque} unidades`}</span>}
           </div>
-          <button
-            type="button"
-            onClick={adicionar}
-            disabled={disponivel <= 0}
-            className={refinado ? "pilula-escura w-full py-4" : "w-full rounded-md bg-marca py-3.5 font-medium text-white hover:opacity-90 disabled:opacity-50"}
-          >
-            {disponivel <= 0 ? "Você já tem todo o estoque no carrinho" : refinado ? "Adicionar à sacola" : "Adicionar ao carrinho"}
-          </button>
+          <div className={refinado ? "grid gap-3 sm:grid-cols-2" : ""}>
+            <button
+              type="button"
+              onClick={adicionar}
+              disabled={disponivel <= 0}
+              className={refinado ? "pilula-escura w-full py-4" : "w-full rounded-md bg-marca py-3.5 font-medium text-white hover:opacity-90 disabled:opacity-50"}
+            >
+              {disponivel <= 0 ? (refinado ? "Todo o estoque já está na sacola" : "Você já tem todo o estoque no carrinho") : refinado ? "Adicionar à sacola" : "Adicionar ao carrinho"}
+            </button>
+            {refinado && (
+              // compra direta: coloca na sacola e vai ao checkout
+              <button
+                type="button"
+                disabled={disponivel <= 0 && noCarrinho === 0}
+                onClick={() => {
+                  if (disponivel > 0) adicionarAoCarrinho(slug, v.id, Math.min(quantidade, disponivel));
+                  window.location.href = `${base}/checkout`;
+                }}
+                className="pilula w-full border border-stone-950 py-4 text-stone-950 hover:bg-areia"
+              >
+                Comprar agora
+              </button>
+            )}
+          </div>
         </>
       )}
 

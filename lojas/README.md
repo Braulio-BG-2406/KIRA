@@ -145,7 +145,9 @@ Esse comando pode entrar no backup de domingo que a Kira já faz no n8n.
 
 **Pix**: em Configurações → Pagamento, informe a chave, o nome do recebedor e a cidade. O cliente recebe QR Code e copia e cola com o valor exato e o número do pedido. Quando o dinheiro cair, clique em **Confirmar pagamento** no pedido. Não tem taxa.
 
-**Mercado Pago**: pegue o *Access Token* de produção em mercadopago.com.br/developers (Suas integrações → Credenciais) e coloque no `.env`:
+**Mercado Pago**: pegue o *Access Token* de produção em mercadopago.com.br/developers (Suas integrações → crie uma aplicação Checkout Pro → Credenciais de produção) e cole em **Configurações → Mercado Pago** no painel. O painel confere o token no Mercado Pago antes de salvar e nunca o mostra de volta (só os 4 últimos caracteres). Ele fica na tabela `loja_pagamentos`, fora da tabela `lojas`, para não ir junto com os dados da loja para as telas.
+
+Também dá para deixar no servidor, no `.env` (vale mais que o do painel):
 
 ```
 MERCADOPAGO_TOKEN_INFINITE=APP_USR-...
@@ -205,15 +207,40 @@ Defina `KIRA_API_TOKEN` no `.env` (um texto longo e aleatório) e, no n8n, use u
 | `GET /api/kira/produtos?q=anel` | busca no catálogo, com preço e estoque |
 | `GET /api/kira/divulgar?q=relogio` | produto com fotos (endereço público), link e legenda pronta para o Instagram; sem `q`, vêm os destaques |
 | `GET /api/kira/clientes?q=maria` | busca de clientes |
+| `POST /api/kira/produtos?loja=bg-imports` | cadastra um produto à venda com foto (ver abaixo) |
 | `POST /api/kira/manutencao` | cancela pedidos vencidos, busca vendas do Mercado Livre e da Shopee que algum aviso não trouxe e acerta o estoque nos marketplaces. Rode a cada 15 minutos no n8n. |
 
-Todas aceitam `?loja=infinite` ou `?loja=bg-imports`; sem esse parâmetro, trazem as duas. Os valores vêm em centavos. A API só lê e não altera nada, fora a manutenção.
+As leituras aceitam `?loja=infinite` ou `?loja=bg-imports`; sem esse parâmetro, trazem as duas. Os valores vêm em centavos. A API só lê e não altera nada, fora a manutenção e o cadastro de produto.
+
+### Cadastro de produto pela Kira
+
+`POST /api/kira/produtos?loja=bg-imports`, cabeçalhos `Authorization: Bearer <KIRA_API_TOKEN>` e `Content-Type: application/json`:
+
+```json
+{
+  "nome": "Relógio Aviador Preto",
+  "precoCentavos": 49990,
+  "estoque": 3,
+  "descricao": "Caixa de 42 mm em aço...",
+  "categoria": "Relógios",
+  "imagemBase64": "<foto em base64, ou data:image/jpeg;base64,...>",
+  "mimeType": "image/jpeg"
+}
+```
+
+- Obrigatórios: `nome` (2 a 120 letras), `precoCentavos` (inteiro, R$ 499,90 = 49990), `estoque` (inteiro, 0 ou mais), `descricao` (até 5000) e a foto: `imagemBase64` **ou** `imagemUrl` (endereço público https, por exemplo o arquivo do Telegram). JPG, PNG, WEBP ou GIF, até 8 MB.
+- Opcionais: `categoria` (nome ou endereço da coleção, sem ligar para acento; se não existir, o produto fica sem coleção e vem um aviso) e `mimeType` (se vier, tem de bater com a foto).
+- Cria o produto à venda com uma variação "Padrão", o estoque inicial (com o movimento de entrada) e a foto, gravada como o painel grava (pasta `UPLOAD_DIR`, volume `lojas_fotos`, servida em `/uploads/...`).
+- Resposta `201`: `{ "ok": true, "id": 12, "slug": "relogio-aviador-preto", "link": "https://.../produto/relogio-aviador-preto", "imagem": "https://.../uploads/...jpg", "jaExistia": false, "avisos": [] }`. O `link` é o endereço público do produto (domínio próprio, se houver).
+- Mesmo nome e preço de novo em menos de 10 minutos (dois toques em "Publicar") devolve o produto que já existe, com `200` e `jaExistia: true`.
+- Erro: `{ "ok": false, "erro": "...", "campo": "precoCentavos" }` com `400` (campo ou foto), `401` (token), `404` (loja) ou `413` (corpo grande demais).
+- `avisos` lembra o que não impede o cadastro: coleção que não existe, estoque 0 ou nome de marca de terceiros (o produto fica no site, mas não vai para o feed do Google nem para os marketplaces).
 
 ## Testes
 
 ```bash
-npm test               # 50 testes de regra: pedidos, estoque, cupom, frete, Pix, compras, financeiro, Mercado Pago, Mercado Livre, Shopee, feed (precisa de um PostgreSQL de teste)
-npm run build && npm run test:e2e   # 9 testes no navegador: compra no site, painel, foto, BG Imports com Pix, canais, API da Kira
+npm test               # testes de regra: pedidos, estoque, cupom, frete, Pix, compras, financeiro, Mercado Pago, Mercado Livre, Shopee, feed, cadastro pela Kira (precisa de um PostgreSQL de teste)
+npm run build && npm run test:e2e   # testes no navegador: compra no site, painel, foto, BG Imports com Pix e compra direta, Mercado Pago no painel, canais, API da Kira
 ```
 
 ## Ainda não faz (próximos passos)

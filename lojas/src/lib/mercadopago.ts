@@ -1,5 +1,7 @@
 import "server-only";
-import type { Loja, Pedido } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { lojaPagamentos, type Loja, type Pedido } from "@/db/schema";
 
 // Checkout Pro do Mercado Pago: o cliente paga (Pix, cartão, boleto) na página do MP
 // e o MP avisa o nosso webhook. O webhook sempre confere o pagamento na API do MP,
@@ -7,8 +9,40 @@ import type { Loja, Pedido } from "@/db/schema";
 
 const API = "https://api.mercadopago.com";
 
-export function tokenMercadoPago(slug: string): string | null {
-  return process.env[`MERCADOPAGO_TOKEN_${slug.toUpperCase().replace(/-/g, "_")}`] || null;
+type LojaRef = Pick<Loja, "id" | "slug">;
+
+export function variavelMercadoPago(slug: string): string {
+  return `MERCADOPAGO_TOKEN_${slug.toUpperCase().replace(/-/g, "_")}`;
+}
+
+/** de onde vem o Access Token: variável do servidor (vale mais) ou o painel */
+export async function configMercadoPago(loja: LojaRef): Promise<{ token: string; origem: "servidor" | "painel" } | null> {
+  const doServidor = process.env[variavelMercadoPago(loja.slug)];
+  if (doServidor) return { token: doServidor, origem: "servidor" };
+  const [linha] = await db.select({ token: lojaPagamentos.mercadopagoToken }).from(lojaPagamentos).where(eq(lojaPagamentos.lojaId, loja.id));
+  return linha?.token ? { token: linha.token, origem: "painel" } : null;
+}
+
+export async function tokenMercadoPago(loja: LojaRef): Promise<string | null> {
+  return (await configMercadoPago(loja))?.token ?? null;
+}
+
+/** o token tem o formato do Mercado Pago? (APP_USR-... de produção ou TEST-... de teste) */
+export function tokenMercadoPagoValido(token: string): boolean {
+  return /^(APP_USR|TEST)-[\w-]{20,300}$/.test(token);
+}
+
+/** confere no Mercado Pago se o token funciona; devolve o apelido da conta */
+export async function conferirTokenMercadoPago(token: string): Promise<{ ok: true; conta: string } | { ok: false; motivo: string }> {
+  try {
+    const r = await fetch(`${API}/users/me`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
+    if (r.status === 401 || r.status === 403) return { ok: false, motivo: "O Mercado Pago recusou esse token. Copie de novo o Access Token de produção." };
+    if (!r.ok) return { ok: false, motivo: `O Mercado Pago não respondeu como esperado (${r.status}). Tente de novo em instantes.` };
+    const d = (await r.json()) as { nickname?: string; email?: string };
+    return { ok: true, conta: d.nickname || d.email || "conta do Mercado Pago" };
+  } catch {
+    return { ok: false, motivo: "Não consegui falar com o Mercado Pago agora. Tente de novo em instantes." };
+  }
 }
 
 export function urlPublica(): string {
@@ -21,7 +55,7 @@ export async function criarPreferencia(p: {
   cliente: { nome: string; email?: string | null };
   urlPedido: string;
 }): Promise<{ id: string; link: string }> {
-  const token = tokenMercadoPago(p.loja.slug);
+  const token = await tokenMercadoPago(p.loja);
   if (!token) throw new Error("Mercado Pago não configurado para esta loja.");
   // um item só com o total do pedido (já com frete e desconto): o valor cobrado bate sempre
   const corpo: Record<string, unknown> = {
@@ -55,8 +89,8 @@ export async function criarPreferencia(p: {
 
 export type PagamentoMP = { id: number; status: string; external_reference: string | null; transaction_amount: number };
 
-export async function consultarPagamento(slug: string, id: string): Promise<PagamentoMP | null> {
-  const token = tokenMercadoPago(slug);
+export async function consultarPagamento(loja: LojaRef, id: string): Promise<PagamentoMP | null> {
+  const token = await tokenMercadoPago(loja);
   if (!token || !/^\d+$/.test(id)) return null;
   const r = await fetch(`${API}/v1/payments/${id}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) return null;

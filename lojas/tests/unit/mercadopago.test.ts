@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { db, fecharDb } from "@/db";
-import { lancamentos, pedidoHistorico, pedidos } from "@/db/schema";
+import { lancamentos, lojaPagamentos, pedidoHistorico, pedidos } from "@/db/schema";
 import { criarPedido } from "@/lib/pedidos";
-import { criarPreferencia } from "@/lib/mercadopago";
+import { configMercadoPago, criarPreferencia, tokenMercadoPagoValido } from "@/lib/mercadopago";
 import { POST as webhook } from "@/app/api/pagamentos/mercadopago/[slug]/route";
 import { banco, criarLoja, criarProduto } from "./_banco";
 
@@ -99,5 +99,25 @@ describe("Mercado Pago", () => {
     const fetchFalso = mpResponde({});
     await avisar("teste", "../v1/outra-coisa");
     expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
+  it("token colocado no painel liga o Mercado Pago; o do servidor vale mais", async () => {
+    const loja = await criarLoja("teste");
+    delete process.env.MERCADOPAGO_TOKEN_TESTE;
+    expect(await configMercadoPago(loja)).toBeNull();
+    await db.insert(lojaPagamentos).values({ lojaId: loja.id, mercadopagoToken: "APP_USR-do-painel" });
+    expect(await configMercadoPago(loja)).toEqual({ token: "APP_USR-do-painel", origem: "painel" });
+    process.env.MERCADOPAGO_TOKEN_TESTE = "TEST-do-servidor";
+    expect(await configMercadoPago(loja)).toEqual({ token: "TEST-do-servidor", origem: "servidor" });
+    // a loja que vai para as telas não carrega o token
+    const { buscarLoja } = await import("@/lib/lojas");
+    expect(JSON.stringify(await buscarLoja("teste"))).not.toContain("do-painel");
+  });
+
+  it("reconhece o formato do Access Token", () => {
+    expect(tokenMercadoPagoValido("APP_USR-1234567890123456-120512-abcdef0123456789abcdef0123456789-123456789")).toBe(true);
+    expect(tokenMercadoPagoValido("TEST-1234567890123456-120512-abc")).toBe(true);
+    expect(tokenMercadoPagoValido("minha senha")).toBe(false);
+    expect(tokenMercadoPagoValido("APP_USR-curto")).toBe(false);
   });
 });

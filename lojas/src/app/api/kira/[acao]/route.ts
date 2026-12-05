@@ -13,8 +13,10 @@ import { resumoDoMes } from "@/lib/financeiro";
 import { hojeSP } from "@/lib/datas";
 import { NOMES_STATUS } from "@/lib/rotulos";
 import { urlPublica } from "@/lib/mercadopago";
+import { CorpoProdutoKira, cadastrarProdutoDaKira } from "@/lib/cadastro-kira";
+import { ErroNegocio } from "@/lib/erros";
 
-// API só de leitura para a Kira (n8n). Valores em centavos.
+// API da Kira (n8n): leituras e o cadastro de produto. Valores em centavos.
 type Ctx = { params: Promise<{ acao: string }> };
 
 async function lojasPedidas(req: Request) {
@@ -123,14 +125,61 @@ export async function GET(req: Request, { params }: Ctx) {
     return Response.json({ clientes: lista.map((c) => ({ ...c, loja: lojas.find((l) => l.id === c.lojaId)?.slug })) });
   }
 
-  return Response.json({ erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "POST manutencao"] }, { status: 404 });
+  return Response.json({ erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "POST produtos", "POST manutencao"] }, { status: 404 });
 }
 
 export async function POST(req: Request, { params }: Ctx) {
   if (!kiraAutorizada(req)) return Response.json({ erro: "não autorizado" }, { status: 401 });
-  if ((await params).acao !== "manutencao") return Response.json({ erro: "ação desconhecida" }, { status: 404 });
+  const { acao } = await params;
+  if (acao === "produtos") return cadastrarProduto(req);
+  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST manutencao"] }, { status: 404 });
   const pedidosCancelados = await cancelarPedidosVencidos();
   // pedidos novos de Mercado Livre e Shopee que algum aviso não trouxe + estoque em dia
   const marketplaces = await manutencaoDosCanais();
   return Response.json({ pedidosCancelados, marketplaces });
+}
+
+// foto de até 8 MB em base64 (~10,7 MB) + textos
+const LIMITE_CORPO = 12 * 1024 * 1024;
+
+/** POST /api/kira/produtos?loja=<slug>: cadastra um produto à venda, com foto */
+async function cadastrarProduto(req: Request) {
+  const slug = new URL(req.url).searchParams.get("loja");
+  if (!slug) return Response.json({ ok: false, erro: "informe a loja: ?loja=bg-imports" }, { status: 400 });
+  const loja = (await todasAsLojas()).find((l) => l.slug === slug);
+  if (!loja) return Response.json({ ok: false, erro: `loja "${slug}" não existe` }, { status: 404 });
+  if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO) {
+    return Response.json({ ok: false, erro: "A foto pode ter no máximo 8 MB." }, { status: 413 });
+  }
+  const texto = await req.text();
+  if (texto.length > LIMITE_CORPO) return Response.json({ ok: false, erro: "A foto pode ter no máximo 8 MB." }, { status: 413 });
+  let corpo: unknown;
+  try {
+    corpo = JSON.parse(texto);
+  } catch {
+    return Response.json({ ok: false, erro: "O corpo precisa ser JSON." }, { status: 400 });
+  }
+  const lido = CorpoProdutoKira.safeParse(corpo);
+  if (!lido.success) {
+    const i = lido.error.issues[0];
+    return Response.json({ ok: false, erro: i?.message ?? "Confira os campos.", campo: i?.path.join(".") || undefined }, { status: 400 });
+  }
+  try {
+    const r = await cadastrarProdutoDaKira(loja, lido.data);
+    return Response.json(
+      {
+        ok: true,
+        id: r.id,
+        slug: r.slug,
+        link: `${urlDaLoja(loja.slug)}/produto/${r.slug}`,
+        imagem: r.imagem ? absoluta(r.imagem) : null,
+        jaExistia: r.jaExistia,
+        avisos: r.avisos,
+      },
+      { status: r.jaExistia ? 200 : 201 },
+    );
+  } catch (e) {
+    if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
+    throw e;
+  }
 }

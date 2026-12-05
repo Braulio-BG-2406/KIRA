@@ -97,6 +97,19 @@ export const lojas = pgTable("lojas", {
   criadoEm: criadoEm(),
 });
 
+/**
+ * Chaves de pagamento colocadas no painel. Ficam fora da tabela "lojas" de propósito:
+ * a loja é lida e repassada para as telas da vitrine, e a chave não pode ir junto.
+ */
+export const lojaPagamentos = pgTable("loja_pagamentos", {
+  lojaId: integer("loja_id")
+    .primaryKey()
+    .references(() => lojas.id, { onDelete: "cascade" }),
+  /** Access Token de produção do Mercado Pago (APP_USR-...) */
+  mercadopagoToken: text("mercadopago_token"),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const categorias = pgTable(
   "categorias",
   {

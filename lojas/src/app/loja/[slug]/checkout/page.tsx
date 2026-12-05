@@ -17,7 +17,7 @@ export default async function PaginaCheckout({ params }: { params: Promise<{ slu
       detalhe: "QR Code e copia e cola na próxima tela. Confirmamos assim que o valor cair.",
     });
   }
-  if (tokenMercadoPago(slug)) {
+  if (await tokenMercadoPago(loja)) {
     pagamentos.push({
       id: "mercadopago",
       nome: "Cartão, Pix ou boleto (Mercado Pago)",

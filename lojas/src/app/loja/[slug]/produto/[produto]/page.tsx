@@ -71,7 +71,11 @@ export default async function PaginaProduto(props: Props) {
     );
   }
   if (loja.tema === "relojoaria") {
-    const parecidos = (await listarVitrine({ lojaId: loja.id, categoriaId: p.categoriaId ?? undefined, limite: 12 })).filter((x) => x.id !== p.id).slice(0, 8);
+    // disponíveis e com foto primeiro: a vitrine de sugestões não mostra peça esgotada
+    const parecidos = (await listarVitrine({ lojaId: loja.id, categoriaId: p.categoriaId ?? undefined, limite: 40 }))
+      .filter((x) => x.id !== p.id && x.estoqueTotal > 0)
+      .sort((a, b) => Number(b.imagens.length > 0) - Number(a.imagens.length > 0))
+      .slice(0, 8);
     return (
       <>
         {dadosEstruturados}

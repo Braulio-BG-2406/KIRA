@@ -53,7 +53,12 @@ export function InicioRelojoaria({ loja, base, categorias, destaques, todos, ord
   const comFicha = [...destaques, ...todos].filter((p) => p.id !== capa?.id && p.especificacoes.length >= 3);
   const editorial = comFicha.find(ehRelogio) ?? comFicha[0];
   const categoriaCapa = categorias.find((c) => c.id === capa?.categoriaId);
-  const selecao = (destaques.length >= 3 ? destaques : todos).filter((p) => p.id !== capa?.id).slice(0, 10);
+  // seleção: disponíveis com foto primeiro (como na Infinite); sem foto e esgotados só completam
+  const peso = (p: ProdutoVitrine) => (p.estoqueTotal > 0 ? 2 : 0) + (p.imagens.length ? 1 : 0);
+  const selecao = [...(destaques.length >= 3 ? destaques : todos)]
+    .filter((p) => p.id !== capa?.id)
+    .sort((a, b) => peso(b) - peso(a))
+    .slice(0, 10);
   const instagram = loja.instagram?.replace(/^@/, "");
   const pix = loja.pixChave && loja.descontoPixPct > 0;
   const gratis = loja.frete.entrega.ativo ? loja.frete.entrega.gratisAcimaCentavos : null;

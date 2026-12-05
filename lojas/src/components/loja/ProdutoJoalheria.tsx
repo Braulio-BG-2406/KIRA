@@ -99,7 +99,7 @@ export function ProdutoJoalheria({
             <div className="mt-8 grid gap-3">
               {entrega.ativo && (
                 <Cartao titulo="Frete e prazo" icone="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z">
-                  {entrega.gratisAcimaCentavos != null && <p className="text-[#9bc59d]">Frete grátis a partir de {formatarReais(entrega.gratisAcimaCentavos)} em peças.</p>}
+                  {entrega.gratisAcimaCentavos != null && <p className="text-[#9bc59d]">Frete grátis a partir de {formatarReais(entrega.gratisAcimaCentavos)}.</p>}
                   <p>Para todo o Brasil, com rastreio, {entrega.prazo}. O valor aparece no checkout.</p>
                 </Cartao>
               )}

@@ -5,7 +5,7 @@ import { baseDaLoja, buscarLoja } from "@/lib/lojas";
 import { categoriasDaLoja, listarVitrine, marcasDaLoja, type Ordem } from "@/lib/catalogo";
 import { Ordenar } from "@/components/loja/Ordenar";
 import { GradeProdutos } from "@/components/loja/CartaoProduto";
-import { CatalogoPaginado, Paginacao, ordenarParaVitrine, paginar } from "@/components/loja/CatalogoPaginado";
+import { CatalogoPaginado, Paginacao, ordenarParaVitrine, paginar, palavrasDoTema } from "@/components/loja/CatalogoPaginado";
 
 type Props = { params: Promise<{ slug: string; categoria: string }>; searchParams: Promise<{ marca?: string; ordem?: string; pagina?: string }> };
 
@@ -41,6 +41,7 @@ export default async function Categoria({ params, searchParams }: Props) {
         pagina={Number(pagina) || 1}
         ordem={ordem}
         caminho={`/categoria/${cat.slug}`}
+        palavra={palavrasDoTema(loja.tema, loja.slug).palavra}
       />
     );
   }

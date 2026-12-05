@@ -36,6 +36,13 @@
       "when": 1796471092164,
       "tag": "0004_pagamento_no_painel",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796477382236,
+      "tag": "0005_bg_tema_escuro",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { RodapeJoalheria } from "@/components/loja/RodapeJoalheria";
 import { visualDaLoja } from "@/lib/visual";
 import { paginasDaLoja } from "@/lib/paginas";
 import { RegistrarApp } from "@/components/loja/RegistrarApp";
+import { palavrasDoTema } from "@/components/loja/CatalogoPaginado";
 import { formatarReais } from "@/lib/dinheiro";
 import { Rastreamento } from "@/components/loja/Rastreamento";
 import { rastreamentoSeguro } from "@/lib/rastreamento";
@@ -79,6 +80,8 @@ export default async function LayoutLoja({ children, params }: Props) {
           paginas={paginas.map((p) => ({ nome: p.titulo, href: `/${p.slug}` }))}
           whatsapp={loja.whatsapp ? linkWhatsapp(loja.whatsapp) : null}
           instagram={instagram ?? null}
+          palavra={palavrasDoTema(loja.tema, slug).palavra[1]}
+          todas={palavrasDoTema(loja.tema, slug).todas}
         />
       ) : relojoaria ? (
         <CabecalhoRelojoaria

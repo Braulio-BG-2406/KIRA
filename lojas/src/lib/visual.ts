@@ -8,6 +8,7 @@ export type Painel = { titulo: string; frase: string; imagem: string; categoria:
 export type VisualLoja = {
   logoCabecalho?: string;
   logoRodape?: string;
+  /** imagem vazia: a abertura usa a foto do produto mais valioso */
   abertura?: { titulo: string[]; frase: string; imagem: string; botao: string };
   paineis?: Painel[];
   /** painel largo do meio da página (ex.: linha masculina) */
@@ -17,6 +18,14 @@ export type VisualLoja = {
   app?: { nomeCurto: string; descricao: string; cor: string; favicon: string; apple: string; icone192: string; icone512: string; mascaravel: string };
   /** o que aparece no menu de cima, além das coleções */
   menu?: { nome: string; href: string }[];
+  /** como a loja conta os produtos: ["peça", "peças"] (padrão) ou ["modelo", "modelos"] */
+  palavra?: [string, string];
+  /** título do catálogo completo (padrão "Todas as peças") */
+  todas?: string;
+  /** frase ao lado de "Coleções" no início (tema joalheria) */
+  fraseColecoes?: string;
+  /** primeiro quadro de serviços no início (tema joalheria); padrão: banho de ouro da Infinite */
+  servicoProduto?: { titulo: string; texto: string };
 };
 
 const INFINITE: VisualLoja = {
@@ -53,15 +62,27 @@ const INFINITE: VisualLoja = {
     { nome: "Linha Masculina", href: "/categoria/linha-masculina" },
     { nome: "Quem somos", href: "/quem-somos" },
   ],
+  fraseColecoes: "Diferentes formas de expressar o que te faz única.",
+  servicoProduto: { titulo: "Banho de ouro 18k", texto: "Brilho que dura, com acabamento antialérgico." },
 };
 
-// BG Imports: o visual é o do tema relojoaria; aqui só o app (monograma provisório até chegar o logo)
-// e, quando o dono mandar, os dados da empresa (empresa: { razao, cnpj, endereco }).
+// BG Imports: desde 05/12/2026 no tema escuro da Infinite (joalheria), com os textos da BG e só relógios.
+// A abertura usa a foto do relógio mais valioso (não há banner próprio). Quando o dono mandar,
+// entram os dados da empresa (empresa: { razao, cnpj, endereco }).
 const BG: VisualLoja = {
+  abertura: { titulo: ["O tempo passa.", "A presença fica."], frase: "Seu estilo. Sua presença. Seu tempo.", imagem: "", botao: "Ver relógios" },
+  menu: [
+    { nome: "Novidades", href: "/catalogo?ordem=novidades" },
+    { nome: "Quem somos", href: "/quem-somos" },
+  ],
+  palavra: ["modelo", "modelos"],
+  todas: "Todos os modelos",
+  fraseColecoes: "Relógios para cada momento do seu dia.",
+  servicoProduto: { titulo: "Qualidade premium", texto: "Produtos importados, escolhidos a dedo." },
   app: {
     nomeCurto: "BG Imports",
     descricao: "BG Imports: relógios e acessórios, coleções e seus pedidos na tela inicial.",
-    cor: "#141414",
+    cor: "#0b0b0c",
     favicon: "/lojas/bg-imports/favicon-32.png",
     apple: "/lojas/bg-imports/apple-touch-icon.png",
     icone192: "/lojas/bg-imports/icon-192.png",

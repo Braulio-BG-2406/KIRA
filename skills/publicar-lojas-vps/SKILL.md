@@ -178,6 +178,9 @@ botão "Comprar agora" e "Seus pedidos neste aparelho" no acompanhamento. Para l
 curl -fsSL https://raw.githubusercontent.com/Braulio-BG-2406/KIRA/refs/heads/claude/sleepy-meitner-iz34af/lojas/scripts/instalar-vps.sh -o instalar-lojas.sh && RAMO=claude/sleepy-meitner-iz34af bash instalar-lojas.sh
 ```
 
+Na mesma branch, depois: BG no tema escuro da Infinite e só coleções de relógio
+(migração `0005`); chega ao ar com o mesmo comando.
+
 Enquanto essa branch não for incorporada, as próximas atualizações também precisam de
 `RAMO=claude/sleepy-meitner-iz34af` (sem ele, o instalador volta para a branch da Infinite e
 a rota da Kira some). No n8n, a chamada é feita para `http://lojas:3000/api/kira/produtos?loja=bg-imports`

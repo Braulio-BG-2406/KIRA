@@ -36,7 +36,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                   <option value="elegante">Elegante: títulos com serifa e cabeçalho claro</option>
                   <option value="moderno">Moderno: títulos em caixa alta e cabeçalho escuro</option>
                   <option value="relojoaria">Relojoaria: claro, letra fina, abertura com o produto em destaque</option>
-                  <option value="joalheria">Joalheria: escuro com dourado, banners e páginas institucionais (Infinite)</option>
+                  <option value="joalheria">Joalheria: escuro com dourado, banners e páginas institucionais (Infinite e BG)</option>
                 </select>
               </label>
               <label className="block"><span className="rotulo">Cor principal</span><input type="color" name="corPrimaria" defaultValue={loja.corPrimaria} className="h-10 w-full cursor-pointer rounded-md border border-stone-300" /></label>

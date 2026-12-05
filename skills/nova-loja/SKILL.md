@@ -62,8 +62,12 @@ Aprendido nas conversas. Siga sem precisar perguntar.
   com pôr do sol roxo, palmeiras e prédios). Os ícones do app saem desse logo
   (`lojas/identidade/bg-imports/gerar-icones.py`), recortando só o letreiro: o logo
   original tem "Vice City" e a maçã da Apple, que não podem ir para o site, o feed ou
-  os marketplaces. O site da BG continua no tema claro `relojoaria` até ele pedir outro
-  visual. Novos itens no logo dele: smartphones, colares e pulseiras; slogan
+  os marketplaces. Em 05/12/2026 ele pediu a BG escura, "no que foi clonado da
+  Infinite": a BG passou para o tema `joalheria` (migração `0005`), com os textos dela em
+  `src/lib/visual.ts` (abertura "O tempo passa. A presença fica.", "modelos" em vez de
+  "peças", sem banho de ouro) e a abertura usando a foto do relógio mais valioso. Ele vende
+  só relógios: a mesma migração apagou as coleções vazias que não são de relógio. O tema
+  claro `relojoaria` continua disponível no painel. Novos itens no logo dele: smartphones, colares e pulseiras; slogan
   "Estilo. Qualidade. Presença."
 
 ## Fluxo para uma loja nova

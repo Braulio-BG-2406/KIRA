@@ -20,7 +20,7 @@ export default async function Catalogo({ params, searchParams }: Props) {
   // endereço antigo de busca do site da Infinite (/catalogo?q=)
   if (q) redirect(`${base}/busca?q=${encodeURIComponent(q)}`);
   if (!COM_CATALOGO.includes(loja.tema)) redirect(`${base || "/"}#produtos`);
-  const { palavra, todas } = palavrasDoTema(loja.tema);
+  const { palavra, todas } = palavrasDoTema(loja.tema, loja.slug);
   const ordem = ["novidades", "menor", "maior"].includes(o ?? "") ? (o as Ordem) : undefined;
   const [cats, produtos] = await Promise.all([categoriasDaLoja(loja.id), listarVitrine({ lojaId: loja.id, ordem, limite: 5000 })]);
   return (

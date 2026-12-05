@@ -38,7 +38,9 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
     const novidades = [...recentes(comFoto), ...recentes(disponiveis.filter((p) => !p.imagens.length))].slice(0, 8);
     const selecao = (destaques.filter((p) => p.imagens.length).length >= 4 ? destaques.filter((p) => p.imagens.length) : comFoto.filter((p) => !novidades.includes(p)).sort((a, b) => b.precoMin - a.precoMin))
       .slice(0, 10);
-    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} />;
+    // sem banner próprio, a abertura mostra o produto disponível mais valioso (com foto)
+    const capa = [...comFoto].sort((a, b) => b.precoMin - a.precoMin)[0]?.imagens[0];
+    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} />;
   }
 
   if (loja.tema === "relojoaria") {

@@ -14,6 +14,8 @@ type Props = {
   novidades: ProdutoVitrine[];
   destaques: ProdutoVitrine[];
   totalPecas: number;
+  /** foto da abertura quando a loja não tem banner próprio (o produto mais valioso) */
+  capa?: string;
 };
 
 function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: string; alto?: boolean }) {
@@ -37,22 +39,24 @@ function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: st
 }
 
 const SERVICOS = [
-  { icone: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4", titulo: "Banho de ouro 18k", texto: "Brilho que dura, com acabamento antialérgico." },
+  { icone: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4", titulo: "Produto", texto: "" },
   { icone: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z", titulo: "Entrega", texto: "" },
   { icone: "M3 6h18v12H3zM3 10h18M7 15h3", titulo: "Pagamento", texto: "Pix, cartão de crédito ou boleto, com compra segura." },
   { icone: "M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3", titulo: "Troca e garantia", texto: "7 dias para trocar e 90 dias de garantia." },
 ];
 
-/** início da Infinite: abertura com foto, coleções em painéis, novidades, linha masculina e serviços */
-export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas }: Props) {
+/** início escuro (Infinite e BG): abertura com foto, coleções em painéis, novidades, destaque largo e serviços */
+export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa }: Props) {
   const abertura = visual.abertura;
+  const imagemAbertura = abertura?.imagem || capa;
+  const [umaPalavra, variasPalavras] = visual.palavra ?? ["peça", "peças"];
   const instagram = loja.instagram?.replace(/^@/, "");
   const gratis = loja.frete.entrega.ativo ? loja.frete.entrega.gratisAcimaCentavos : null;
   const slugs = new Set(categorias.map((c) => c.slug));
   const paineis = (visual.paineis ?? []).filter((p) => slugs.has(p.categoria));
   const destaque = visual.destaque && slugs.has(visual.destaque.categoria) ? visual.destaque : null;
   const servicos = SERVICOS.map((s) =>
-    s.titulo === "Entrega" ? { ...s, texto: gratis != null ? `Para todo o Brasil, grátis a partir de ${formatarReais(gratis)}.` : "Para todo o Brasil, com rastreio." } : s,
+    s.titulo === "Produto" ? { ...s, ...(visual.servicoProduto ?? { titulo: "Qualidade", texto: "Produtos conferidos um a um antes do envio." }) } : s.titulo === "Entrega" ? { ...s, texto: gratis != null ? `Para todo o Brasil, grátis a partir de ${formatarReais(gratis)}.` : "Para todo o Brasil, com rastreio." } : s,
   );
 
   return (
@@ -60,9 +64,14 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
       {/* abertura */}
       <section className="mx-auto max-w-[1440px] px-5 pt-4 sm:px-10">
         <div className="painel-j relative overflow-hidden">
-          {abertura && (
+          {imagemAbertura && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={abertura.imagem} alt="" className="absolute inset-0 h-full w-full object-cover object-[70%_center]" fetchPriority="high" />
+            <img
+              src={imagemAbertura}
+              alt=""
+              className={`absolute inset-0 h-full w-full object-cover ${abertura?.imagem ? "object-[70%_center]" : "opacity-80 sm:left-auto sm:w-[55%] sm:object-center"}`}
+              fetchPriority="high"
+            />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0c]/90 via-[#0b0b0c]/30 to-transparent sm:bg-gradient-to-r sm:from-[#0b0b0c]/90 sm:via-[#0b0b0c]/45" />
           <div className="relative flex min-h-[560px] flex-col justify-end px-7 pb-12 pt-40 sm:min-h-[420px] sm:justify-center sm:px-14 sm:py-20 lg:min-h-[480px]">
@@ -72,7 +81,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
             <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-[#f3efe6]/90">{abertura?.frase ?? loja.sobre}</p>
             <div className="mt-8">
               <Link href={`${base}/catalogo`} className="botao-ouro">
-                {abertura?.botao ?? "Ver peças"} <span aria-hidden>→</span>
+                {abertura?.botao ?? `Ver ${variasPalavras}`} <span aria-hidden>→</span>
               </Link>
             </div>
           </div>
@@ -88,7 +97,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
           </div>
           <span className="mb-4 hidden h-px flex-1 bg-[#30302d] sm:block" />
           <p className="mb-2 hidden max-w-[13rem] text-right text-[11px] uppercase leading-relaxed tracking-[0.2em] text-[#c2bdb4] sm:block">
-            Diferentes formas de expressar o que te faz única.
+            {visual.fraseColecoes ?? "Escolha a sua coleção."}
           </p>
         </div>
         {paineis.length > 0 && (
@@ -110,7 +119,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
               <span>
                 <span className="block text-[14px] text-[#f3efe6] group-hover:text-[#c5a978]">{c.nome}</span>
                 <span className="block text-[12px] text-[#8a857c]">
-                  {c.total} {c.total === 1 ? "peça" : "peças"}
+                  {c.total} {c.total === 1 ? umaPalavra : variasPalavras}
                 </span>
               </span>
             </Link>
@@ -127,7 +136,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
               <h2 className="mt-1 font-titulo text-4xl text-[#f3efe6] sm:text-5xl">Novidades</h2>
             </div>
             <Link href={`${base}/catalogo?ordem=novidades`} className="text-[14px] text-[#c2bdb4] hover:text-[#f3efe6]">
-              Ver todas as {totalPecas} peças <span aria-hidden>→</span>
+              {visual.palavra ? `Ver os ${totalPecas} ${variasPalavras}` : `Ver todas as ${totalPecas} peças`} <span aria-hidden>→</span>
             </Link>
           </div>
           <GradeProdutos produtos={novidades} base={base} condicoes={loja} variante="joalheria" />

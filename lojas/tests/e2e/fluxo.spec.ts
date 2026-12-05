@@ -143,17 +143,20 @@ test("cadastro de produto com foto aparece na vitrine", async ({ page }) => {
   expect(await feed.text()).toContain("<g:title>Tornozeleira Estrela</g:title>");
 });
 
-test("BG Imports: abertura de relojoaria e desconto no Pix no pedido", async ({ page }) => {
+test("BG Imports: tema escuro com os textos da BG e desconto no Pix no pedido", async ({ page }) => {
   await page.goto("/loja/bg-imports");
-  await expect(page.getByRole("heading", { level: 1, name: "BG Atlântico" })).toBeVisible();
-  await expect(page.getByText("5% off no Pix").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /O tempo passa\.\s*A presença fica\./ })).toBeVisible();
+  await expect(page.getByText("Seu estilo. Sua presença. Seu tempo.")).toBeVisible();
+  // nada de texto de semijoia na BG
+  await expect(page.getByText(/banho de ouro|te faz única/i)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Ver os \d+ modelos/ })).toBeVisible();
   // menu em tela cheia com as coleções
-  await page.getByRole("button", { name: "Menu" }).click();
-  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Relógios" })).toBeVisible();
-  await page.getByRole("button", { name: "Fechar" }).click();
-  await page.getByRole("link", { name: "Descobrir", exact: true }).click();
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Todos os modelos" })).toBeVisible();
+  await page.goto("/loja/bg-imports/produto/bg-atlantico");
+  await expect(page.getByRole("heading", { level: 1, name: "BG Atlântico" })).toBeVisible();
   await expect(page.getByText("no Pix (5% de desconto)")).toBeVisible();
-  await expect(page.getByText("Ficha técnica")).toBeVisible();
+  await expect(page.getByText("Especificações")).toBeVisible();
   await page.getByRole("button", { name: "Adicionar à sacola" }).click();
   await expect(page.getByText("Adicionado à sacola.")).toBeVisible();
   await page.goto("/loja/bg-imports/checkout");

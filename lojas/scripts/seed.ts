@@ -25,9 +25,10 @@ const LOJAS = [
     nome: "BG Imports",
     slogan: "O tempo passa. A presença fica.",
     sobre: "Relógios que unem elegância, qualidade e personalidade, para homens que valorizam estilo em cada detalhe. Seu estilo. Sua presença. Seu tempo.",
-    corPrimaria: "#141414",
-    corDestaque: "#a3844c",
-    tema: "relojoaria" as const,
+    corPrimaria: "#0b0b0c",
+    corDestaque: "#b89a67",
+    // tema escuro da Infinite desde 05/12/2026 (antes: "relojoaria", claro)
+    tema: "joalheria" as const,
     instagram: "bgimports_brasil",
     categorias: ["Relógios", "Pulseiras", "Carteiras", "Cintos", "Óculos", "Correntes", "Kits presente"],
   },

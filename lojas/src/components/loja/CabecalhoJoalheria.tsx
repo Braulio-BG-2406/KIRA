@@ -13,6 +13,8 @@ type Props = {
   paginas: { nome: string; href: string }[];
   whatsapp: string | null;
   instagram: string | null;
+  palavra?: string;
+  todas?: string;
 };
 
 const lupa = (
@@ -23,7 +25,7 @@ const lupa = (
 );
 
 /** cabeçalho escuro: logo à esquerda, menu no meio, busca e sacola à direita */
-export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, paginas, whatsapp, instagram }: Props) {
+export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra, todas }: Props) {
   const link = "text-[14px] text-[#f3efe6]/90 transition hover:text-[#c5a978]";
   return (
     <header className="sticky top-0 z-30 border-b border-[#f3efe6]/8 bg-[#0b0b0c]/92 text-[#f3efe6] backdrop-blur-md">
@@ -57,7 +59,7 @@ export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, p
             <span className="hidden sm:inline">Buscar</span>
           </Link>
           <IconeCarrinho slug={slug} base={base} />
-          <MenuJoalheria base={base} nome={nome} logo={logo} categorias={categorias} menu={menu} paginas={paginas} whatsapp={whatsapp} instagram={instagram} />
+          <MenuJoalheria base={base} nome={nome} logo={logo} categorias={categorias} menu={menu} paginas={paginas} whatsapp={whatsapp} instagram={instagram} palavra={palavra} todas={todas} />
         </div>
       </div>
     </header>

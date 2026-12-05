@@ -4,6 +4,7 @@ import type { ProdutoVitrine } from "@/lib/catalogo";
 import type { Categoria } from "./tipos";
 import { GradeProdutos, type VarianteCartao } from "./CartaoProduto";
 import { Ordenar } from "./Ordenar";
+import { visualDaLoja } from "@/lib/visual";
 
 export const POR_PAGINA = 36;
 
@@ -79,7 +80,9 @@ type Props = {
 };
 
 /** palavra da contagem e título do catálogo em cada tema */
-export function palavrasDoTema(tema: string): { palavra: [string, string]; todas: string } {
+export function palavrasDoTema(tema: string, slug?: string): { palavra: [string, string]; todas: string } {
+  const v = slug ? visualDaLoja(slug) : {};
+  if (v.palavra) return { palavra: v.palavra, todas: v.todas ?? `Todos os ${v.palavra[1]}` };
   return tema === "relojoaria" ? { palavra: ["modelo", "modelos"], todas: "Todos os modelos" } : { palavra: ["peça", "peças"], todas: "Todas as peças" };
 }
 

@@ -18,7 +18,7 @@ export default async function Busca({ params, searchParams }: { params: Promise<
       <CatalogoPaginado
         loja={loja}
         base={base}
-        palavra={palavrasDoTema(loja.tema).palavra}
+        palavra={palavrasDoTema(loja.tema, loja.slug).palavra}
         titulo={q ? `“${q}”` : "Buscar"}
         sobrelinha="Busca"
         categorias={cats}

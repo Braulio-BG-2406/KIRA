@@ -14,10 +14,14 @@ type Props = {
   paginas: { nome: string; href: string }[];
   whatsapp: string | null;
   instagram: string | null;
+  /** "peças" ou "modelos" */
+  palavra?: string;
+  /** "Todas as peças" ou "Todos os modelos" */
+  todas?: string;
 };
 
 /** menu em tela cheia (no celular é o único menu; no computador mostra todas as coleções e páginas) */
-export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, whatsapp, instagram }: Props) {
+export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra = "peças", todas = "Todas as peças" }: Props) {
   const [aberto, setAberto] = useState(false);
 
   useEffect(() => {
@@ -70,13 +74,13 @@ export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, wha
             <nav className="mx-auto grid max-w-[1440px] gap-12 px-5 pb-16 pt-6 sm:px-10 md:grid-cols-[2fr_1fr] md:pt-14">
               <div>
                 <form action={`${base}/busca`} className="mb-10 max-w-md">
-                  <input name="q" type="search" placeholder="Buscar peças" className="campo py-3" aria-label="Buscar peças" />
+                  <input name="q" type="search" placeholder={`Buscar ${palavra}`} className="campo py-3" aria-label={`Buscar ${palavra}`} />
                 </form>
                 <p className="sobrelinha-j mb-5">Coleções</p>
                 <ul className="grid gap-x-10 gap-y-2 sm:grid-cols-2">
                   <li>
                     <Link href={`${base}/catalogo`} onClick={fechar} className="font-titulo text-4xl text-[#f3efe6] transition hover:text-[#c5a978]">
-                      Todas as peças
+                      {todas}
                     </Link>
                   </li>
                   {categorias.map((c) => (

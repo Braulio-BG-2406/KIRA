@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Categoria } from "./tipos";
+import { FormasDePagamento, SeloSiteSeguro } from "./SelosConfianca";
 
 type Props = {
   nome: string;
@@ -13,10 +14,15 @@ type Props = {
   instagram: string | null;
   email: string | null;
   empresa?: { razao: string; cnpj: string; endereco: string };
+  /** Mercado Pago ligado: aceita cartão de crédito e boleto */
+  cartao: boolean;
+  pix: boolean;
+  parcelas: number;
+  avaliacoes?: { total: number; media: number };
 };
 
 /** rodapé escuro: logo, coleções, atendimento, páginas institucionais, pagamento e dados da empresa */
-export function RodapeJoalheria({ nome, slogan, logo, base, categorias, institucional, ajuda, whatsapp, instagram, email, empresa }: Props) {
+export function RodapeJoalheria({ nome, slogan, logo, base, categorias, institucional, ajuda, whatsapp, instagram, email, empresa, cartao, pix, parcelas, avaliacoes }: Props) {
   const titulo = "sobrelinha-j mb-4";
   const link = "block py-1 text-[14px] text-[#c2bdb4] transition hover:text-[#f3efe6]";
   return (
@@ -86,16 +92,30 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
           )}
         </div>
 
-        <div className="mt-12 grid gap-6 border-t border-[#30302d] pt-8 sm:grid-cols-2">
+        <div className="mt-12 grid gap-8 border-t border-[#30302d] pt-8 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <p className={titulo}>Pagamento</p>
-            <p className="text-[14px] text-[#c2bdb4]">Pix · Cartão de crédito · Boleto</p>
-            <p className="mt-1 text-[13px] text-[#8a857c]">Cartão e boleto processados pelo Mercado Pago. Os dados do cartão não ficam na loja.</p>
+            <p className={titulo}>Formas de pagamento</p>
+            <FormasDePagamento cartao={cartao} pix={pix} />
+            {cartao ? (
+              <>
+                <p className="mt-3 text-[14px] text-[#c2bdb4]">
+                  Aceitamos todos os principais cartões de crédito{parcelas > 1 ? `, em até ${parcelas}x sem juros` : ""}, Pix e boleto.
+                </p>
+                <p className="mt-1 text-[13px] text-[#8a857c]">Pagamento processado pelo Mercado Pago. Os dados do seu cartão não ficam na loja.</p>
+              </>
+            ) : (
+              <p className="mt-3 text-[14px] text-[#c2bdb4]">{pix ? "Pix com confirmação rápida." : "Combine o pagamento pelo WhatsApp."}</p>
+            )}
           </div>
-          <div className="sm:text-right">
-            <p className={titulo}>Loja segura</p>
-            <p className="text-[14px] text-[#c2bdb4]">Conexão criptografada (HTTPS)</p>
-            <p className="mt-1 text-[13px] text-[#8a857c]">Troca em até 7 dias · Garantia de 90 dias</p>
+          <div className="lg:text-right">
+            <p className={titulo}>Compra segura</p>
+            <SeloSiteSeguro />
+            <p className="mt-3 text-[13px] text-[#8a857c]">Conexão criptografada (HTTPS) · Troca em até 7 dias · Garantia de 90 dias</p>
+            {avaliacoes && avaliacoes.total > 0 && (
+              <p className="mt-2 text-[13px] text-[#c2bdb4]">
+                <span className="text-[#c5a978]">★</span> {avaliacoes.media.toLocaleString("pt-BR")} de 5 · {avaliacoes.total} {avaliacoes.total === 1 ? "avaliação" : "avaliações"} de clientes
+              </p>
+            )}
           </div>
         </div>
 

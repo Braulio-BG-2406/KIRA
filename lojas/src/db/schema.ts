@@ -449,3 +449,48 @@ export type Variante = typeof variantes.$inferSelect;
 export type Pedido = typeof pedidos.$inferSelect;
 export type Cliente = typeof clientes.$inferSelect;
 export type Cupom = typeof cupons.$inferSelect;
+
+export type StatusAvaliacao = "pendente" | "aprovada" | "oculta";
+/** de onde veio a avaliação: compra no site (verificada) ou recebida em outro lugar e registrada no painel */
+export type OrigemAvaliacao = "site" | "whatsapp" | "instagram" | "pessoalmente" | "outro";
+
+/** avaliações dos clientes; só aparecem no site depois de aprovadas no painel */
+export const avaliacoes = pgTable(
+  "avaliacoes",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    /** compra avaliada (uma avaliação por pedido) */
+    pedidoId: integer("pedido_id").references(() => pedidos.id, { onDelete: "set null" }).unique(),
+    origem: text("origem").$type<OrigemAvaliacao>().notNull().default("site"),
+    nome: text("nome").notNull(),
+    cidade: text("cidade"),
+    /** 1 a 5 estrelas */
+    nota: integer("nota").notNull(),
+    comentario: text("comentario").notNull(),
+    status: text("status").$type<StatusAvaliacao>().notNull().default("pendente"),
+    /** resposta da loja, mostrada junto */
+    resposta: text("resposta"),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("avaliacoes_loja_status").on(t.lojaId, t.status)],
+);
+
+/** vídeos da página inicial (modelos em movimento) */
+export const videosVitrine = pgTable(
+  "videos_vitrine",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    titulo: text("titulo"),
+    produtoId: integer("produto_id").references(() => produtos.id, { onDelete: "set null" }),
+    ordem: integer("ordem").notNull().default(0),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("videos_vitrine_loja").on(t.lojaId, t.ordem)],
+);
+
+export type Avaliacao = typeof avaliacoes.$inferSelect;
+export type VideoVitrine = typeof videosVitrine.$inferSelect;

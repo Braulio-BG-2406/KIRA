@@ -5,6 +5,9 @@ import { formatarReais } from "@/lib/dinheiro";
 import type { Painel, VisualLoja } from "@/lib/visual";
 import type { Categoria } from "./tipos";
 import { CarrosselProdutos, GradeProdutos } from "./CartaoProduto";
+import { VideosVitrine, type VideoDaVitrine } from "./VideosVitrine";
+import { AvaliacoesClientes } from "./AvaliacoesClientes";
+import type { ResumoAvaliacoes } from "@/lib/avaliacoes";
 
 type Props = {
   loja: Loja;
@@ -16,6 +19,8 @@ type Props = {
   totalPecas: number;
   /** foto da abertura quando a loja não tem banner próprio (o produto mais valioso) */
   capa?: string;
+  videos?: VideoDaVitrine[];
+  avaliacoes?: ResumoAvaliacoes;
 };
 
 function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: string; alto?: boolean }) {
@@ -46,7 +51,7 @@ const SERVICOS = [
 ];
 
 /** início escuro (Infinite e BG): abertura com foto, coleções em painéis, novidades, destaque largo e serviços */
-export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa }: Props) {
+export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes }: Props) {
   const abertura = visual.abertura;
   const imagemAbertura = abertura?.imagem || capa;
   const [umaPalavra, variasPalavras] = visual.palavra ?? ["peça", "peças"];
@@ -143,6 +148,9 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
         </section>
       )}
 
+      {/* vídeos dos modelos */}
+      <VideosVitrine videos={videos} instagram={instagram ?? null} />
+
       {/* painel largo (linha masculina) */}
       {destaque && (
         <section className="mx-auto max-w-[1440px] px-5 pt-20 sm:px-10">
@@ -160,6 +168,9 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
           <CarrosselProdutos produtos={destaques} base={base} condicoes={loja} variante="joalheria" />
         </section>
       )}
+
+      {/* avaliações dos clientes */}
+      {avaliacoes && <AvaliacoesClientes resumo={avaliacoes} />}
 
       {/* serviços */}
       <section className="mx-auto max-w-[1440px] px-5 pt-20 sm:px-10">

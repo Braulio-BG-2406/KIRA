@@ -101,6 +101,54 @@ test("loja confirma o pagamento, envia e o cliente acompanha", async ({ page }) 
   await expect(page.getByText("AA123456789BR").first()).toBeVisible();
 });
 
+test("cliente avalia a compra, a loja aprova e a avaliação aparece no site; vídeo na página inicial", async ({ page }) => {
+  // pedido #1 (Infinite) já está pago: a página do pedido pede a avaliação
+  await page.goto(`/loja/infinite/pedido/${codigoPedido}`);
+  await expect(page.getByRole("heading", { name: "Avalie sua compra" })).toBeVisible();
+  await page.getByRole("button", { name: "5 estrelas" }).click();
+  await page.getByRole("textbox", { name: "Seu nome" }).fill("Maria Teste Souza");
+  await page.getByRole("textbox", { name: "Cidade (opcional)" }).fill("São Paulo");
+  await page.getByRole("textbox", { name: /Conte como foi/ }).fill("Anel lindo, chegou antes do prazo!");
+  await page.getByRole("button", { name: "Enviar avaliação" }).click();
+  await expect(page.getByRole("heading", { name: "Obrigado pela sua avaliação!" })).toBeVisible();
+  // antes da aprovação, nada no site
+  await page.goto("/loja/infinite");
+  await expect(page.getByText("Anel lindo, chegou antes do prazo!")).toHaveCount(0);
+
+  await entrarNoPainel(page);
+  await page.goto("/admin/avaliacoes");
+  await expect(page.getByText("1 avaliação espera sua aprovação")).toBeVisible();
+  await page.getByRole("button", { name: "publicar no site" }).click();
+  await expect(page.getByText("Avaliação publicada no site.")).toBeVisible();
+
+  // vídeo curto enviado pelo painel
+  await page.goto("/admin/videos");
+  const mp4 = Buffer.concat([Buffer.from("000000186674797069736f6d", "hex"), Buffer.alloc(2000)]);
+  await page.locator("input[name=video]").setInputFiles({ name: "pulso.mov", mimeType: "video/quicktime", buffer: mp4 });
+  await page.getByPlaceholder("Ex.: Relógio Aviador no pulso").fill("Anel no dedo");
+  await page.getByRole("button", { name: "Enviar vídeo" }).click();
+  await expect(page.getByText("Vídeo enviado.")).toBeVisible();
+
+  await page.goto("/loja/infinite");
+  await expect(page.getByRole("heading", { name: "O que dizem nossos clientes" })).toBeVisible();
+  await expect(page.getByText("Anel lindo, chegou antes do prazo!")).toBeVisible();
+  // só o primeiro nome e a inicial
+  await expect(page.getByText("Maria S.")).toBeVisible();
+  await expect(page.getByText("✓ Compra verificada")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Veja no pulso" })).toBeVisible();
+  const video = page.locator("#videos video").first();
+  const src = (await video.getAttribute("src"))!.replace(/#.*$/, "");
+  const parte = await page.request.get(src, { headers: { Range: "bytes=0-9" } });
+  expect(parte.status()).toBe(206);
+  expect(parte.headers()["content-type"]).toBe("video/mp4");
+
+  // rodapé: selo de site seguro, formas de pagamento e a nota dos clientes
+  const rodape = page.locator("#rodape");
+  await expect(rodape.getByText("Site seguro")).toBeVisible();
+  await expect(rodape.getByRole("img", { name: "Pix" })).toBeVisible();
+  await expect(rodape.getByText(/5 de 5 · 1 avaliação de clientes/)).toBeVisible();
+});
+
 test("venda pelo WhatsApp no painel baixa o estoque", async ({ page }) => {
   await entrarNoPainel(page);
   await page.goto("/admin/pedidos/novo");

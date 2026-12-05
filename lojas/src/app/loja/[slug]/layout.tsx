@@ -16,6 +16,8 @@ import { palavrasDoTema } from "@/components/loja/CatalogoPaginado";
 import { formatarReais } from "@/lib/dinheiro";
 import { Rastreamento } from "@/components/loja/Rastreamento";
 import { rastreamentoSeguro } from "@/lib/rastreamento";
+import { tokenMercadoPago } from "@/lib/mercadopago";
+import { avaliacoesPublicas } from "@/lib/avaliacoes";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -45,7 +47,7 @@ export default async function LayoutLoja({ children, params }: Props) {
   const { slug } = await params;
   const loja = await buscarLoja(slug);
   if (!loja) notFound();
-  const [base, cats] = await Promise.all([baseDaLoja(slug), categoriasDaLoja(loja.id)]);
+  const [base, cats, mp, notas] = await Promise.all([baseDaLoja(slug), categoriasDaLoja(loja.id), tokenMercadoPago(loja), avaliacoesPublicas(loja.id, 0)]);
   const estilo = {
     "--cor-primaria": corValida(loja.corPrimaria, "#1f2937"),
     "--cor-destaque": corValida(loja.corDestaque, "#b08d57"),
@@ -142,6 +144,10 @@ export default async function LayoutLoja({ children, params }: Props) {
           instagram={instagram ?? null}
           email={loja.email}
           empresa={visual.empresa}
+          cartao={!!mp}
+          pix={!!mp || !!loja.pixChave}
+          parcelas={loja.parcelasSemJuros}
+          avaliacoes={notas}
         />
       ) : relojoaria ? (
         <RodapeRelojoaria

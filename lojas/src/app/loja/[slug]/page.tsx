@@ -6,6 +6,12 @@ import { GradeProdutos } from "@/components/loja/CartaoProduto";
 import { InicioRelojoaria } from "@/components/loja/InicioRelojoaria";
 import { InicioJoalheria } from "@/components/loja/InicioJoalheria";
 import { visualDaLoja } from "@/lib/visual";
+import { and, asc, eq } from "drizzle-orm";
+import { db } from "@/db";
+import { videosVitrine } from "@/db/schema";
+import { avaliacoesPublicas } from "@/lib/avaliacoes";
+import { formatarReais } from "@/lib/dinheiro";
+import type { VideoDaVitrine } from "@/components/loja/VideosVitrine";
 
 const ORDENS = ["novidades", "menor", "maior"];
 
@@ -24,7 +30,16 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
 
   if (loja.tema === "joalheria") {
     // o catálogo inteiro (centenas de peças) fica em /catalogo; aqui só capas, novidades e seleção
-    const tudo = await listarVitrine({ lojaId: loja.id, limite: 5000 });
+    const [tudo, listaVideos, avaliacoes] = await Promise.all([
+      listarVitrine({ lojaId: loja.id, limite: 5000 }),
+      db.select().from(videosVitrine).where(and(eq(videosVitrine.lojaId, loja.id), eq(videosVitrine.ativo, true))).orderBy(asc(videosVitrine.ordem), asc(videosVitrine.id)).limit(12),
+      avaliacoesPublicas(loja.id, 12),
+    ]);
+    // o vídeo só leva ao produto se ele estiver à venda
+    const videos: VideoDaVitrine[] = listaVideos.map((v) => {
+      const p = tudo.find((x) => x.id === v.produtoId);
+      return { id: v.id, url: v.url, titulo: v.titulo, produto: p ? { nome: p.nome, href: `${base}/produto/${p.slug}`, preco: formatarReais(p.precoMin) } : null };
+    });
     const colecoes = cats
       .map((c) => {
         const daCategoria = tudo.filter((p) => p.categoriaId === c.id);
@@ -40,7 +55,7 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
       .slice(0, 10);
     // sem banner próprio, a abertura mostra o produto disponível mais valioso (com foto)
     const capa = [...comFoto].sort((a, b) => b.precoMin - a.precoMin)[0]?.imagens[0];
-    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} />;
+    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} />;
   }
 
   if (loja.tema === "relojoaria") {

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { db } from "@/db";
@@ -13,6 +13,9 @@ import { NOMES_PAGAMENTO, NOMES_STATUS } from "@/lib/rotulos";
 import { Copiar } from "@/components/loja/Copiar";
 import { EventoCompra } from "@/components/loja/EventoCompra";
 import { GuardarPedido } from "@/components/loja/MeusPedidos";
+import { FormAvaliacao } from "@/components/loja/FormAvaliacao";
+import { avaliacaoDoPedido, avaliarPedido, pedidoPodeSerAvaliado } from "@/lib/avaliacoes";
+import { ErroNegocio } from "@/lib/erros";
 
 export const metadata = { title: "Seu pedido", robots: { index: false } };
 
@@ -23,17 +26,40 @@ export default async function PaginaPedido({
   searchParams,
 }: {
   params: Promise<{ slug: string; codigo: string }>;
-  searchParams: Promise<{ erro?: string }>;
+  searchParams: Promise<{ erro?: string; avaliacao?: string }>;
 }) {
   const { slug, codigo } = await params;
+  const sp = await searchParams;
   const loja = await buscarLoja(slug);
   if (!loja) notFound();
   const [pedido] = await db.select().from(pedidos).where(and(eq(pedidos.lojaId, loja.id), eq(pedidos.codigo, codigo.toUpperCase())));
   if (!pedido) notFound();
-  const [itens, historico] = await Promise.all([
+  const [itens, historico, avaliacao] = await Promise.all([
     db.select().from(pedidoItens).where(eq(pedidoItens.pedidoId, pedido.id)).orderBy(asc(pedidoItens.id)),
     db.select().from(pedidoHistorico).where(eq(pedidoHistorico.pedidoId, pedido.id)).orderBy(asc(pedidoHistorico.id)),
+    avaliacaoDoPedido(pedido.id),
   ]);
+  const base = await baseDaLoja(slug);
+
+  async function acaoAvaliar(fd: FormData) {
+    "use server";
+    const loja = await buscarLoja(slug);
+    if (!loja) notFound();
+    const cod = String(fd.get("codigo") ?? "");
+    let erro = "";
+    try {
+      await avaliarPedido(loja, cod, {
+        nome: String(fd.get("nome") ?? ""),
+        cidade: String(fd.get("cidade") ?? ""),
+        nota: Number(fd.get("nota")),
+        comentario: String(fd.get("comentario") ?? ""),
+      });
+    } catch (e) {
+      if (!(e instanceof ErroNegocio)) throw e;
+      erro = e.message;
+    }
+    redirect(`${await baseDaLoja(slug)}/pedido/${encodeURIComponent(cod.toUpperCase())}?avaliacao=${encodeURIComponent(erro || "ok")}#avaliar`);
+  }
   const aguardando = pedido.status === "aguardando_pagamento";
   const pix =
     aguardando && pedido.formaPagamento === "pix" && loja.pixChave
@@ -59,13 +85,13 @@ export default async function PaginaPedido({
       </h1>
       <p className="mt-2 text-sm text-stone-600">
         Para acompanhar, volte a este link ou use &quot;Acompanhar pedido&quot; no{" "}
-        <a href={`${await baseDaLoja(slug)}/pedido`} className="underline">
+        <a href={`${base}/pedido`} className="underline">
           site
         </a>{" "}
         com o código <strong className="font-mono">{pedido.codigo}</strong>. Pedidos feitos neste aparelho ficam guardados lá.
       </p>
 
-      {(await searchParams).erro === "pagamento" && (
+      {sp.erro === "pagamento" && (
         <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Não conseguimos abrir o pagamento agora. Tente de novo em instantes.</p>
       )}
 
@@ -121,6 +147,26 @@ export default async function PaginaPedido({
             rastrear
           </a>
         </p>
+      )}
+
+      {pedidoPodeSerAvaliado(pedido) && (
+        <section id="avaliar" className="mt-8 scroll-mt-24 rounded-xl border border-stone-200 p-6">
+          {avaliacao ? (
+            <>
+              <h2 className="font-medium">Obrigado pela sua avaliação!</h2>
+              <p className="mt-1 text-sm text-stone-600">
+                {"★".repeat(avaliacao.nota)} · {avaliacao.status === "aprovada" ? "Ela já aparece no site." : "Ela aparece no site assim que a loja conferir."}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-medium">Avalie sua compra</h2>
+              <p className="mt-1 text-sm text-stone-600">Sua opinião ajuda outros clientes e leva 1 minuto.</p>
+              {sp.avaliacao && sp.avaliacao !== "ok" && <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">{sp.avaliacao}</p>}
+              <FormAvaliacao acao={acaoAvaliar} codigo={pedido.codigo} />
+            </>
+          )}
+        </section>
       )}
 
       <section className="mt-10">

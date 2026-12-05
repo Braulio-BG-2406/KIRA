@@ -9,6 +9,8 @@ import { linkWhatsapp } from "@/lib/texto";
 import { absoluta, urlDaLoja } from "@/lib/dominios";
 import { Comprar } from "@/components/loja/Comprar";
 import { Galeria } from "@/components/loja/Galeria";
+import { AvaliacoesClientes } from "@/components/loja/AvaliacoesClientes";
+import { avaliacoesPublicas } from "@/lib/avaliacoes";
 
 type Props = { params: Promise<{ slug: string; produto: string }> };
 
@@ -59,7 +61,8 @@ export default async function PaginaProduto(props: Props) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
   );
   if (loja.tema === "joalheria") {
-    const parecidos = (await listarVitrine({ lojaId: loja.id, categoriaId: p.categoriaId ?? undefined, limite: 40 }))
+    const [vitrine, avaliacoes] = await Promise.all([listarVitrine({ lojaId: loja.id, categoriaId: p.categoriaId ?? undefined, limite: 40 }), avaliacoesPublicas(loja.id, 8)]);
+    const parecidos = vitrine
       .filter((x) => x.id !== p.id && x.estoqueTotal > 0)
       .sort((a, b) => Number(b.imagens.length > 0) - Number(a.imagens.length > 0))
       .slice(0, 8);
@@ -67,6 +70,7 @@ export default async function PaginaProduto(props: Props) {
       <>
         {dadosEstruturados}
         <ProdutoJoalheria loja={loja} p={p} base={base} categoria={cat} parecidos={parecidos} />
+        <AvaliacoesClientes resumo={avaliacoes} titulo="Quem comprou, recomenda" />
       </>
     );
   }

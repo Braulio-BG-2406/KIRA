@@ -255,3 +255,9 @@ npm run build && npm run test:e2e   # testes no navegador: compra no site, paine
 ## Como é feito
 
 Next.js 15 (React 19) com Tailwind, PostgreSQL via Drizzle ORM, testes com Vitest e Playwright. Os valores em dinheiro são guardados em centavos. O código está em `src/`: `lib/` tem as regras de negócio, `app/loja` a vitrine, `app/admin` o painel e `app/api` as rotas.
+
+## Avaliações, vídeos e selos do rodapé
+
+- **Avaliações**: depois do pagamento confirmado, o cliente avalia na página do pedido (estrelas e comentário, uma vez por pedido). Nada aparece no site sem aprovação em *Vendas → Avaliações*, onde também dá para responder, esconder e registrar elogios recebidos no WhatsApp/Instagram (aparecem com a origem). No site: média e cartões na página inicial e na de produto, só com primeiro nome e inicial.
+- **Vídeos**: *Produtos → Vídeos* recebe MP4/MOV/WEBM de até 60 MB (rota `POST /api/painel/videos`, fora das server actions). Aparecem em "Veja no pulso" na página inicial, sem som, tocando quando estão na tela; cada um pode levar a um produto. `/uploads` atende Range (Safari).
+- **Rodapé**: selo "Site seguro" e bandeiras ilustrativas. Cartões e boleto só aparecem com o Mercado Pago ligado; Pix com chave Pix ou Mercado Pago.

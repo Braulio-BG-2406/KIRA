@@ -71,6 +71,13 @@
       "when": 1796513359254,
       "tag": "0009_icones_da_loja",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796516770933,
+      "tag": "0010_fotos_da_vitrine",
+      "breakpoints": true
     }
   ]
 }

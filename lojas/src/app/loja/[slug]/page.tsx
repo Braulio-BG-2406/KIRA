@@ -6,6 +6,7 @@ import { GradeProdutos } from "@/components/loja/CartaoProduto";
 import { InicioRelojoaria } from "@/components/loja/InicioRelojoaria";
 import { InicioJoalheria } from "@/components/loja/InicioJoalheria";
 import { visualDaLoja } from "@/lib/visual";
+import { visualComFotos } from "@/lib/vitrine-fotos";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { videosVitrine } from "@/db/schema";
@@ -57,7 +58,7 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
       .slice(0, 10);
     // sem banner próprio, a abertura mostra o produto disponível mais valioso (com foto)
     const capa = [...comFoto].sort((a, b) => b.precoMin - a.precoMin)[0]?.imagens[0];
-    return <InicioJoalheria loja={loja} base={base} visual={visualDaLoja(slug)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} instagramPosts={instagramPosts} />;
+    return <InicioJoalheria loja={loja} base={base} visual={visualComFotos(visualDaLoja(slug), loja.vitrine)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} instagramPosts={instagramPosts} />;
   }
 
   if (loja.tema === "relojoaria") {

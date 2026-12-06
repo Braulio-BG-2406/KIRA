@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { usuarios } from "@/db/schema";
+import { categorias, usuarios, type PainelVitrine } from "@/db/schema";
 import { contexto } from "@/lib/painel";
 import { reaisParaCampo } from "@/lib/dinheiro";
 import { configMercadoPago, variavelMercadoPago } from "@/lib/mercadopago";
@@ -11,7 +11,9 @@ import { Enviar } from "@/components/admin/Botoes";
 import { BotaoIcone } from "@/components/loja/BotaoIcone";
 import { bandeiras } from "@/components/loja/SelosConfianca";
 import { CHAVES_ICONE, iconesDaLoja, varsDosIcones } from "@/lib/icones";
-import { acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
+import { fotosDaVitrine } from "@/lib/vitrine-fotos";
+import { visualDaLoja } from "@/lib/visual";
+import { acaoFotosVitrine, acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { loja } = await contexto();
@@ -20,6 +22,9 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
     db.select({ email: usuarios.email, nome: usuarios.nome }).from(usuarios).orderBy(asc(usuarios.id)),
     configMercadoPago(loja),
   ]);
+  const cats = await db.select({ nome: categorias.nome, slug: categorias.slug }).from(categorias).where(eq(categorias.lojaId, loja.id)).orderBy(asc(categorias.ordem));
+  const fotos = fotosDaVitrine(loja.vitrine);
+  const fixo = visualDaLoja(loja.slug);
   const f = loja.frete;
   const ic = iconesDaLoja(loja.icones);
   const b = bandeiras(!ic.cartoesColoridos);
@@ -167,6 +172,29 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </Cartao>
         </div>
       </div>
+      <section id="fotos" className="mt-6 scroll-mt-6">
+        <Cartao titulo="Fotos da página inicial">
+          <p className="mb-4 text-sm text-stone-600">
+            Fotos grandes que despertam vontade de comprar (pessoa usando o produto, luz bonita, fundo escuro). Use fotos <b>deitadas</b> (mais largas que altas),
+            de pelo menos 1600 pixels de largura. Só aparecem no estilo escuro (joalheria).
+          </p>
+          <form action={acaoFotosVitrine} className="space-y-4">
+            <div className="rounded-md border border-stone-200 p-3">
+              <p className="font-medium">Abertura (a primeira foto do site)</p>
+              <p className="mb-2 text-xs text-stone-500">O texto fica à esquerda: deixe o produto e a pessoa do lado direito da foto.</p>
+              {(fotos.abertura ?? fixo.abertura?.imagem) ? <img src={fotos.abertura ?? fixo.abertura?.imagem} alt="" className="mb-2 aspect-[5/2] w-full rounded object-cover" /> : <div className="mb-2 flex aspect-[5/2] w-full items-center justify-center rounded bg-stone-100 text-xs text-stone-500">sem foto: o site usa a foto do produto mais caro</div>}
+              <input type="file" name="abertura" accept="image/png,image/jpeg,image/webp" className="w-full text-xs" aria-label="Foto da abertura" />
+              {fotos.abertura && <label className="mt-2 flex items-center gap-1 text-xs text-stone-500"><input type="checkbox" name="abertura_remover" /> tirar esta foto</label>}
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+              <CampoPainel prefixo="p1" nome="Coleção 1" ajuda="Painel logo abaixo da abertura (esquerda)." painel={fotos.paineis[0]} padrao={fixo.paineis?.[0]?.imagem} cats={cats} />
+              <CampoPainel prefixo="p2" nome="Coleção 2" ajuda="Painel logo abaixo da abertura (direita)." painel={fotos.paineis[1]} padrao={fixo.paineis?.[1]?.imagem} cats={cats} />
+              <CampoPainel prefixo="destaque" nome="Painel largo" ajuda="Faixa grande no meio da página." painel={fotos.destaque} padrao={fixo.destaque?.imagem} cats={cats} />
+            </div>
+            <Enviar className="botao-primario">Salvar fotos</Enviar>
+          </form>
+        </Cartao>
+      </section>
       <section id="icones" className="mt-6 scroll-mt-6">
         <Cartao titulo="Ícones e botões do site">
           <p className="mb-4 text-sm text-stone-600">
@@ -223,5 +251,25 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
         </Cartao>
       </section>
     </>
+  );
+}
+
+/** um painel de coleção: foto, coleção, título e frase */
+function CampoPainel({ prefixo, nome, ajuda, painel, padrao, cats }: { prefixo: string; nome: string; ajuda: string; painel?: PainelVitrine | null; padrao?: string; cats: { nome: string; slug: string }[] }) {
+  const imagem = painel?.imagem ?? padrao;
+  return (
+    <div className="rounded-md border border-stone-200 p-3">
+      <p className="font-medium">{nome}</p>
+      <p className="mb-2 text-xs text-stone-500">{ajuda}</p>
+      {imagem ? <img src={imagem} alt="" className="mb-2 aspect-[2/1] w-full rounded object-cover" /> : <div className="mb-2 flex aspect-[2/1] w-full items-center justify-center rounded bg-stone-100 text-xs text-stone-500">sem foto: não aparece no site</div>}
+      <input type="file" name={`${prefixo}_foto`} accept="image/png,image/jpeg,image/webp" className="mb-2 w-full text-xs" aria-label={`Foto: ${nome}`} />
+      <select name={`${prefixo}_categoria`} defaultValue={painel?.categoria ?? ""} className="campo mb-2" aria-label={`Coleção: ${nome}`}>
+        <option value="">Leva para qual coleção?</option>
+        {cats.map((c) => <option key={c.slug} value={c.slug}>{c.nome}</option>)}
+      </select>
+      <input name={`${prefixo}_titulo`} defaultValue={painel?.titulo ?? ""} placeholder="Título (vazio = nome da coleção)" className="campo mb-2" maxLength={40} />
+      <input name={`${prefixo}_frase`} defaultValue={painel?.frase ?? ""} placeholder="Frase curta (ex.: Presença em cada detalhe.)" className="campo" maxLength={80} />
+      {painel && <label className="mt-2 flex items-center gap-1 text-xs text-stone-500"><input type="checkbox" name={`${prefixo}_foto_remover`} /> tirar esta foto</label>}
+    </div>
   );
 }

@@ -41,6 +41,10 @@ export type Endereco = {
 };
 
 export type ChaveIcone = "whatsapp" | "instagram" | "busca" | "sacola" | "menu" | "qualidade" | "entrega" | "pagamento" | "troca" | "seguro";
+/** fotos da página inicial escolhidas no painel (tema escuro); vazias = as fixas do código */
+export type PainelVitrine = { titulo: string; frase: string; imagem: string; categoria: string };
+export type ConfigVitrine = { abertura?: string; paineis?: PainelVitrine[]; destaque?: PainelVitrine | null };
+
 export type ConfigIcones = {
   /** cor do desenho */
   cor?: string;
@@ -112,6 +116,7 @@ export const lojas = pgTable("lojas", {
   seqPedido: integer("seq_pedido").notNull().default(0),
   /** cores e imagens dos botões de ícone da vitrine (escolhidas no painel) */
   icones: jsonb("icones").$type<ConfigIcones>().notNull().default({}),
+  vitrine: jsonb("vitrine").$type<ConfigVitrine>().notNull().default({}),
   criadoEm: criadoEm(),
 });
 

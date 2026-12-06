@@ -351,3 +351,28 @@ test("painel: cores dos ícones chegam ao site", async ({ page }) => {
   await page.getByRole("button", { name: "Salvar ícones" }).click();
   await expect(page.getByText("Ícones atualizados")).toBeVisible();
 });
+
+test("painel: fotos da página inicial (abertura e painel da coleção)", async ({ page }) => {
+  await entrarNoPainel(page);
+  await page.goto("/admin/configuracoes");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel("Foto da abertura").setInputFiles({ name: "abertura.png", mimeType: "image/png", buffer: png });
+  await page.getByLabel("Foto: Coleção 1").setInputFiles({ name: "painel.png", mimeType: "image/png", buffer: png });
+  await page.getByLabel("Coleção: Coleção 1").selectOption("colares");
+  await page.locator('input[name="p1_frase"]').fill("Para quem chega primeiro.");
+  await page.getByRole("button", { name: "Salvar fotos" }).click();
+  await expect(page.getByText("Fotos da página inicial atualizadas")).toBeVisible();
+
+  await page.goto("/loja/infinite");
+  await expect(page.locator('section img[src^="/uploads/"]').first()).toBeVisible();
+  const painel = page.locator('#colecoes a[href$="/categoria/colares"]').first();
+  await expect(painel).toContainText("Para quem chega primeiro.");
+  await expect(painel.locator("img")).toHaveAttribute("src", /^\/uploads\//);
+
+  // tira as fotos para não mexer nos outros testes
+  await page.goto("/admin/configuracoes");
+  await page.locator('input[name="abertura_remover"]').check();
+  await page.locator('input[name="p1_foto_remover"]').check();
+  await page.getByRole("button", { name: "Salvar fotos" }).click();
+  await expect(page.getByText("Fotos da página inicial atualizadas")).toBeVisible();
+});

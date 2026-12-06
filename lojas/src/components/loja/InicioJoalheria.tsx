@@ -89,7 +89,7 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
           <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0c]/90 via-[#0b0b0c]/30 to-transparent sm:bg-gradient-to-r sm:from-[#0b0b0c]/90 sm:via-[#0b0b0c]/45" />
           <div className="relative flex min-h-[560px] flex-col justify-end px-7 pb-12 pt-40 sm:min-h-[420px] sm:justify-center sm:px-14 sm:py-20 lg:min-h-[480px]">
             <h1 className="font-titulo text-[3.1rem] leading-[0.98] text-[#f3efe6] sm:text-7xl lg:text-[5.4rem]">
-              {abertura ? abertura.titulo.map((l) => <span key={l} className="block">{l}</span>) : loja.slogan ?? loja.nome}
+              {abertura?.titulo.length ? abertura.titulo.map((l) => <span key={l} className="block">{l}</span>) : loja.slogan ?? loja.nome}
             </h1>
             <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-[#f3efe6]/90">{abertura?.frase ?? loja.sobre}</p>
             <div className="mt-8">

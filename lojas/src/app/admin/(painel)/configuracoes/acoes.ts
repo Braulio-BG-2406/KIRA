@@ -1,9 +1,9 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete, type ConfigIcones } from "@/db/schema";
+import { categorias, lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete, type ConfigIcones, type ConfigVitrine, type PainelVitrine } from "@/db/schema";
 import { conferirTokenMercadoPago, tokenMercadoPagoValido } from "@/lib/mercadopago";
 import { centavos, contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { conferirSenha, gerarHashSenha } from "@/lib/auth-hash";
@@ -12,6 +12,7 @@ import { lerReais } from "@/lib/dinheiro";
 import { UFS } from "@/lib/frete";
 import { corValida, criarSlug, soDigitos } from "@/lib/texto";
 import { apagarImagem, salvarImagem } from "@/lib/uploads";
+import { fotosDaVitrine } from "@/lib/vitrine-fotos";
 import { CHAVES_ICONE, ICONES_PADRAO, iconesDaLoja } from "@/lib/icones";
 
 const VOLTAR = "/admin/configuracoes";
@@ -112,6 +113,55 @@ export async function acaoIcones(fd: FormData) {
     await db.update(lojas).set({ icones }).where(eq(lojas.id, loja.id));
     for (const u of apagar) await apagarImagem(u);
   }, "Ícones atualizados. Abra o site para ver.");
+}
+
+/**
+ * Fotos da página inicial: abertura (foto grande), até 2 painéis de coleção e o painel largo.
+ * Cada painel leva à coleção escolhida; sem foto, o painel não aparece.
+ */
+export async function acaoFotosVitrine(fd: FormData) {
+  const { loja } = await contexto();
+  await executar(VOLTAR, async () => {
+    const atual = fotosDaVitrine(loja.vitrine);
+    const novas: string[] = [];
+    const apagar: string[] = [];
+    // guarda a foto nova (se houver) e marca a antiga para apagar
+    const foto = async (campo: string, antiga: string | undefined): Promise<string | undefined> => {
+      const arquivo = fd.get(campo);
+      if (marcado(fd, `${campo}_remover`)) {
+        if (antiga) apagar.push(antiga);
+        return undefined;
+      }
+      if (arquivo instanceof File && arquivo.size > 0) {
+        const url = await salvarImagem(arquivo);
+        novas.push(url);
+        if (antiga) apagar.push(antiga);
+        return url;
+      }
+      return antiga;
+    };
+    const painel = async (prefixo: string, antigo: PainelVitrine | null | undefined): Promise<PainelVitrine | null> => {
+      const imagem = await foto(`${prefixo}_foto`, antigo?.imagem);
+      const categoria = texto(fd, `${prefixo}_categoria`);
+      if (!imagem) return null;
+      if (!categoria) throw new ErroNegocio("Escolha a coleção de cada foto de painel.");
+      const [cat] = await db.select({ nome: categorias.nome }).from(categorias).where(and(eq(categorias.lojaId, loja.id), eq(categorias.slug, categoria)));
+      if (!cat) throw new ErroNegocio("Coleção não encontrada.");
+      return { imagem, categoria, titulo: (texto(fd, `${prefixo}_titulo`) || cat.nome).slice(0, 40), frase: texto(fd, `${prefixo}_frase`).slice(0, 80) };
+    };
+    try {
+      const vitrine: ConfigVitrine = {
+        abertura: await foto("abertura", atual.abertura),
+        paineis: [await painel("p1", atual.paineis[0]), await painel("p2", atual.paineis[1])].filter((p): p is PainelVitrine => !!p),
+        destaque: await painel("destaque", atual.destaque),
+      };
+      await db.update(lojas).set({ vitrine }).where(eq(lojas.id, loja.id));
+    } catch (e) {
+      for (const u of novas) await apagarImagem(u);
+      throw e;
+    }
+    for (const u of apagar) await apagarImagem(u);
+  }, "Fotos da página inicial atualizadas. Abra o site para ver.");
 }
 
 export async function acaoNovaLoja(fd: FormData) {

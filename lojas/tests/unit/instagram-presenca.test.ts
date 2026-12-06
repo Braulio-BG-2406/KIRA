@@ -82,6 +82,26 @@ describe("Instagram no site", () => {
   });
 });
 
+describe("foto de passagem para o Instagram", () => {
+  const enviar = (fd: FormData, token = TOKEN) =>
+    POST(new Request("https://painel.exemplo.com/api/kira/foto", { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: fd }), { params: Promise.resolve({ acao: "foto" }) });
+
+  it("guarda a foto e devolve um link público; recusa sem token e o que não é imagem", async () => {
+    const fd = new FormData();
+    fd.set("foto", new File([Buffer.from(PNG, "base64")], "post.png", { type: "image/png" }));
+    const r = await enviar(fd);
+    expect(r.status).toBe(200);
+    const j = await r.json();
+    expect(j.url).toMatch(/\/uploads\/tmp-[\w-]+\.png$/);
+    expect((await readdir(pasta)).some((n) => j.url.endsWith(n))).toBe(true);
+
+    expect((await enviar(fd, "errado")).status).toBe(401);
+    const ruim = new FormData();
+    ruim.set("foto", new File([Buffer.from("não é imagem")], "x.png", { type: "image/png" }));
+    expect((await enviar(ruim)).status).toBe(400);
+  });
+});
+
 describe("pessoas vendo agora", () => {
   it("conta cada visitante uma vez, por loja e por produto, e esquece quem saiu há mais de 1 minuto", () => {
     zerarPresenca();

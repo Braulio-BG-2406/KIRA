@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdir, readdir, stat, writeFile, unlink } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as StreamWeb } from "node:stream/web";
@@ -42,14 +42,14 @@ export async function salvarImagem(arquivo: File): Promise<string> {
 }
 
 /** mesma gravação do painel, a partir dos bytes (foto enviada pela Kira) */
-export async function salvarImagemBytes(bytes: Buffer, tipo: string): Promise<string> {
+export async function salvarImagemBytes(bytes: Buffer, tipo: string, prefixo = ""): Promise<string> {
   const ext = TIPOS_IMAGEM[tipo];
   if (!ext) throw new ErroNegocio("Envie fotos em JPG, PNG, WEBP ou GIF.");
   if (bytes.length === 0) throw new ErroNegocio("A foto veio vazia.");
   if (bytes.length > LIMITE_FOTO_BYTES) throw new ErroNegocio("Cada foto pode ter no máximo 8 MB.");
   if (!assinaturaConfere(bytes, tipo)) throw new ErroNegocio("O arquivo não parece ser uma imagem válida.");
   await mkdir(PASTA_UPLOADS, { recursive: true });
-  const nome = `${Date.now().toString(36)}-${randomBytes(6).toString("hex")}.${ext}`;
+  const nome = `${prefixo}${Date.now().toString(36)}-${randomBytes(6).toString("hex")}.${ext}`;
   await writeFile(path.join(PASTA_UPLOADS, nome), bytes);
   return `/uploads/${nome}`;
 }
@@ -87,4 +87,19 @@ export async function apagarImagem(url: string) {
   const nome = path.basename(url);
   if (!url.startsWith("/uploads/") || !/^[\w.-]+$/.test(nome)) return;
   await unlink(path.join(PASTA_UPLOADS, nome)).catch(() => {});
+}
+
+/**
+ * Foto de passagem (ex.: o post que a Kira manda ao Instagram, que baixa a foto por um link público).
+ * Fica 2 dias em /uploads/tmp-... e é apagada na próxima foto de passagem que chegar depois disso.
+ */
+export async function salvarFotoDePassagem(bytes: Buffer, tipo: string, horas = 48): Promise<string> {
+  const url = await salvarImagemBytes(bytes, tipo, "tmp-");
+  const limite = Date.now() - horas * 3600_000;
+  for (const nome of await readdir(PASTA_UPLOADS).catch(() => [] as string[])) {
+    if (!nome.startsWith("tmp-") || `/uploads/${nome}` === url) continue;
+    const info = await stat(path.join(PASTA_UPLOADS, nome)).catch(() => null);
+    if (info && info.mtimeMs < limite) await unlink(path.join(PASTA_UPLOADS, nome)).catch(() => {});
+  }
+  return url;
 }

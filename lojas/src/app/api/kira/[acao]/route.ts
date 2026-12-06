@@ -16,6 +16,7 @@ import { urlPublica } from "@/lib/mercadopago";
 import { CorpoInstagram, sincronizarInstagram } from "@/lib/instagram-site";
 import { CorpoProdutoKira, cadastrarProdutoDaKira } from "@/lib/cadastro-kira";
 import { ErroNegocio } from "@/lib/erros";
+import { salvarFotoDePassagem, tipoPelaAssinatura } from "@/lib/uploads";
 
 // API da Kira (n8n): leituras e o cadastro de produto. Valores em centavos.
 type Ctx = { params: Promise<{ acao: string }> };
@@ -134,7 +135,8 @@ export async function POST(req: Request, { params }: Ctx) {
   const { acao } = await params;
   if (acao === "produtos") return cadastrarProduto(req);
   if (acao === "instagram") return receberInstagram(req);
-  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST instagram", "POST manutencao"] }, { status: 404 });
+  if (acao === "foto") return receberFoto(req);
+  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST instagram", "POST foto", "POST manutencao"] }, { status: 404 });
   const pedidosCancelados = await cancelarPedidosVencidos();
   // pedidos novos de Mercado Livre e Shopee que algum aviso não trouxe + estoque em dia
   const marketplaces = await manutencaoDosCanais();
@@ -206,4 +208,28 @@ async function receberInstagram(req: Request) {
     return Response.json({ ok: false, erro: i?.message ?? "Confira os campos.", campo: i?.path.join(".") || undefined }, { status: 400 });
   }
   return Response.json({ ok: true, ...(await sincronizarInstagram(loja, lido.data)) });
+}
+
+/**
+ * POST /api/kira/foto: guarda uma foto de passagem (campo "foto", multipart) e devolve o link público.
+ * O Instagram baixa a foto do post por esse link (o link de webhook do n8n ele às vezes não aceita).
+ */
+async function receberFoto(req: Request) {
+  let arquivo: FormDataEntryValue | null = null;
+  try {
+    arquivo = (await req.formData()).get("foto");
+  } catch {
+    return Response.json({ ok: false, erro: 'Mande a foto como multipart, no campo "foto".' }, { status: 400 });
+  }
+  if (!(arquivo instanceof File) || arquivo.size === 0) return Response.json({ ok: false, erro: 'Faltou a foto (campo "foto").' }, { status: 400 });
+  const bytes = Buffer.from(await arquivo.arrayBuffer());
+  const tipo = tipoPelaAssinatura(bytes);
+  if (tipo !== "image/jpeg" && tipo !== "image/png") return Response.json({ ok: false, erro: "A foto precisa ser JPG ou PNG." }, { status: 400 });
+  try {
+    const url = await salvarFotoDePassagem(bytes, tipo);
+    return Response.json({ ok: true, url: absoluta(url) });
+  } catch (e) {
+    if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
+    throw e;
+  }
 }

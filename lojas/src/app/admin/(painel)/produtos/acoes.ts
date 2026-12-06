@@ -160,8 +160,25 @@ export async function acaoRemoverFoto(fd: FormData) {
   await executar(`/admin/produtos/${produtoId}`, async () => {
     const img = await imagemDaLoja(inteiro(fd, "imagemId"), loja.id);
     await db.delete(produtoImagens).where(eq(produtoImagens.id, img.id));
+    await db.update(variantes).set({ imagem: null }).where(and(eq(variantes.produtoId, img.produtoId), eq(variantes.imagem, img.url)));
     await apagarImagem(img.url);
   }, "Foto removida.");
+}
+
+/** liga uma foto da galeria a uma variação (ex.: a foto da cor azul); "0" tira a ligação */
+export async function acaoFotoDaVariacao(fd: FormData) {
+  const { loja } = await contexto();
+  const produtoId = inteiro(fd, "produtoId");
+  await executar(`/admin/produtos/${produtoId}`, async () => {
+    const img = await imagemDaLoja(inteiro(fd, "imagemId"), loja.id);
+    // a foto deixa de ser de outra variação
+    await db.update(variantes).set({ imagem: null }).where(and(eq(variantes.produtoId, img.produtoId), eq(variantes.imagem, img.url)));
+    const varianteId = inteiro(fd, "varianteId");
+    if (varianteId) {
+      const r = await db.update(variantes).set({ imagem: img.url }).where(and(eq(variantes.id, varianteId), eq(variantes.produtoId, img.produtoId))).returning({ id: variantes.id });
+      if (!r.length) throw new ErroNegocio("Variação não encontrada.");
+    }
+  }, "Foto da variação salva.");
 }
 
 export async function acaoFotoPrincipal(fd: FormData) {

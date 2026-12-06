@@ -6,7 +6,12 @@ import { formatarReais } from "@/lib/dinheiro";
 import { parcela, precoNoPix } from "@/lib/precos";
 import { adicionarAoCarrinho, useCarrinho } from "./carrinho";
 
-type V = { id: number; nome: string; precoCentavos: number; precoDeCentavos: number | null; estoque: number };
+type V = { id: number; nome: string; precoCentavos: number; precoDeCentavos: number | null; estoque: number; imagem?: string | null };
+
+/** avisa a galeria para mostrar a foto da variação escolhida (ex.: a cor azul) */
+function mostrarFoto(x: V) {
+  if (x.imagem) window.dispatchEvent(new CustomEvent("loja:foto", { detail: x.imagem }));
+}
 
 export function Comprar({
   slug,
@@ -75,13 +80,18 @@ export function Comprar({
                   onClick={() => {
                     setVarianteId(x.id);
                     setAdicionado(false);
+                    mostrarFoto(x);
                   }}
                   disabled={x.estoque <= 0}
                   aria-pressed={x.id === v.id}
-                  className={`rounded-full border px-4 py-2 text-[14px] transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${
+                  className={`inline-flex items-center gap-2 rounded-full border text-[14px] transition disabled:cursor-not-allowed disabled:line-through disabled:opacity-40 ${x.imagem ? "py-1 pl-1 pr-4" : "px-4 py-2"} ${
                     x.id === v.id ? "border-[#b89a67] bg-[#b89a67]/12 text-[#f3efe6]" : "border-[#30302d] text-[#c2bdb4] hover:border-[#f3efe6]/50"
                   }`}
                 >
+                  {x.imagem && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={x.imagem} alt="" className="h-8 w-8 rounded-full object-cover" />
+                  )}
                   {x.nome}
                 </button>
               ))}
@@ -177,6 +187,7 @@ export function Comprar({
                 onClick={() => {
                   setVarianteId(x.id);
                   setAdicionado(false);
+                  mostrarFoto(x);
                 }}
                 disabled={x.estoque <= 0}
                 aria-pressed={x.id === v.id}

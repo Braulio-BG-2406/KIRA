@@ -77,7 +77,7 @@ export function ProdutoRelojoaria({
               descontoPixPct={loja.pixChave ? loja.descontoPixPct : 0}
               parcelasSemJuros={loja.parcelasSemJuros}
               refinado
-              variantes={p.variantes.map((v) => ({ id: v.id, nome: v.nome, precoCentavos: v.precoCentavos, precoDeCentavos: v.precoDeCentavos, estoque: v.estoque }))}
+              variantes={p.variantes.map((v) => ({ id: v.id, nome: v.nome, precoCentavos: v.precoCentavos, precoDeCentavos: v.precoDeCentavos, estoque: v.estoque, imagem: v.imagem }))}
             />
           </div>
 

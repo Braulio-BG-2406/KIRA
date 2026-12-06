@@ -14,7 +14,7 @@ import { urlDaLoja } from "@/lib/dominios";
 import { Aviso, Cabecalho, Cartao } from "@/components/admin/ui";
 import { Confirmar } from "@/components/admin/Botoes";
 import { ProdutoForm } from "@/components/admin/ProdutoForm";
-import { acaoExcluirProduto, acaoFotoPrincipal, acaoRemoverFoto, acaoSalvarProduto } from "../acoes";
+import { acaoExcluirProduto, acaoFotoDaVariacao, acaoFotoPrincipal, acaoRemoverFoto, acaoSalvarProduto } from "../acoes";
 
 export default async function EditarProduto({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { loja } = await contexto();
@@ -55,7 +55,7 @@ export default async function EditarProduto({ params, searchParams }: { params: 
           <Cartao titulo="Fotos">
             <ul className="flex flex-wrap gap-3">
               {imgs.map((img, i) => (
-                <li key={img.id} className="w-24 text-center text-xs">
+                <li key={img.id} className="w-28 text-center text-xs">
                   <img src={img.url} alt="" className={`h-24 w-24 rounded-md object-cover ${i === 0 ? "ring-2 ring-stone-900" : ""}`} />
                   <div className="mt-1 flex justify-center gap-2">
                     {i > 0 && (
@@ -71,6 +71,17 @@ export default async function EditarProduto({ params, searchParams }: { params: 
                       <button className="text-red-600 underline">remover</button>
                     </form>
                   </div>
+                  {vs.length > 1 && (
+                    <form action={acaoFotoDaVariacao} className="mt-1">
+                      <input type="hidden" name="produtoId" value={p.id} />
+                      <input type="hidden" name="imagemId" value={img.id} />
+                      <select name="varianteId" defaultValue={vs.find((v) => v.imagem === img.url)?.id ?? 0} className="w-full rounded border border-stone-300 text-[11px]" aria-label="Foto de qual variação">
+                        <option value={0}>de todas</option>
+                        {vs.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+                      </select>
+                      <button className="underline">usar</button>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>

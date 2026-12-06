@@ -376,3 +376,29 @@ test("painel: fotos da página inicial (abertura e painel da coleção)", async 
   await page.getByRole("button", { name: "Salvar fotos" }).click();
   await expect(page.getByText("Fotos da página inicial atualizadas")).toBeVisible();
 });
+
+test("Kira cadastra a grade de cores: cada cor com foto, e a foto troca ao escolher a cor", async ({ page, request }) => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const r = await request.post("/api/kira/produtos?loja=bg-imports", {
+    headers: { Authorization: "Bearer token-de-teste-da-kira-123" },
+    data: {
+      nome: "Pulseira Couro Cores",
+      precoCentavos: 6990,
+      descricao: "Couro legítimo.",
+      categoria: "pulseiras",
+      variacoes: [
+        { nome: "Preto", estoque: 2, imagemBase64: png },
+        { nome: "Marrom", estoque: 3, imagemBase64: png },
+      ],
+    },
+  });
+  expect(r.status()).toBe(201);
+  const novo = await r.json();
+  const marrom = new URL(novo.variacoes[1].imagem).pathname;
+
+  await page.goto(new URL(novo.link).pathname);
+  const principal = page.locator(".aspect-square img").first();
+  await expect(principal).toHaveAttribute("src", new URL(novo.variacoes[0].imagem).pathname);
+  await page.getByRole("button", { name: "Marrom" }).click();
+  await expect(principal).toHaveAttribute("src", marrom);
+});

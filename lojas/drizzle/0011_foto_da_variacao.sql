@@ -1,0 +1,1 @@
+ALTER TABLE "variantes" ADD COLUMN "imagem" text;

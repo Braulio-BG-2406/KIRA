@@ -110,7 +110,7 @@ export default async function PaginaProduto(props: Props) {
               base={base}
               descontoPixPct={loja.descontoPixPct}
               parcelasSemJuros={loja.parcelasSemJuros}
-              variantes={p.variantes.map((v) => ({ id: v.id, nome: v.nome, precoCentavos: v.precoCentavos, precoDeCentavos: v.precoDeCentavos, estoque: v.estoque }))}
+              variantes={p.variantes.map((v) => ({ id: v.id, nome: v.nome, precoCentavos: v.precoCentavos, precoDeCentavos: v.precoDeCentavos, estoque: v.estoque, imagem: v.imagem }))}
             />
           </div>
           {p.descricao && <p className="mt-8 whitespace-pre-line leading-relaxed text-stone-700">{p.descricao}</p>}

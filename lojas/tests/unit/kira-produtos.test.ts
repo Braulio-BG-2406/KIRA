@@ -74,6 +74,51 @@ describe("POST /api/kira/produtos", () => {
     expect(imgs[0].url).toBe(new URL(d.imagem).pathname);
   });
 
+  it("cria a grade de cores: cada variação com estoque, preço e foto própria, todas na galeria", async () => {
+    await criarLoja("bg-imports");
+    const r = await chamar({
+      nome: "Pulseira Couro Trançado",
+      precoCentavos: 6990,
+      descricao: "Couro legítimo.",
+      variacoes: [
+        { nome: "Preto", estoque: 2, imagemBase64: PNG },
+        { nome: "Marrom", estoque: 0, precoCentavos: 7490, imagemBase64: PNG },
+        { nome: "Azul marinho", estoque: 1 },
+      ],
+    });
+    expect(r.status).toBe(201);
+    const d = await r.json();
+    expect(d.variacoes.map((v: { nome: string; precoCentavos: number; estoque: number }) => [v.nome, v.precoCentavos, v.estoque])).toEqual([
+      ["Preto", 6990, 2],
+      ["Marrom", 7490, 0],
+      ["Azul marinho", 6990, 1],
+    ]);
+    expect(d.variacoes[0].imagem).toMatch(/^https:\/\/painel\.exemplo\.com\/uploads\//);
+    expect(d.variacoes[2].imagem).toBeNull();
+    expect(d.avisos).toEqual(["Sem estoque (aparecem riscadas): Marrom."]);
+
+    const vs = await db.select().from(variantes).where(eq(variantes.produtoId, d.id));
+    expect(vs).toHaveLength(3);
+    const imgs = await db.select().from(produtoImagens).where(eq(produtoImagens.produtoId, d.id));
+    expect(imgs).toHaveLength(2);
+    expect(vs.find((v) => v.nome === "Preto")!.imagem).toBe(imgs.find((i) => i.ordem === 0)!.url);
+    expect(vs.find((v) => v.nome === "Marrom")!.imagem).toBe(imgs.find((i) => i.ordem === 1)!.url);
+  });
+
+  it("grade: recusa nomes repetidos e foto ruim de uma variação sem criar nada", async () => {
+    await criarLoja("bg-imports");
+    const base = { nome: "Pulseira X", precoCentavos: 5000, descricao: "" };
+    const r1 = await chamar({ ...base, variacoes: [{ nome: "Preto", estoque: 1, imagemBase64: PNG }, { nome: "preto", estoque: 1 }] });
+    expect(r1.status).toBe(400);
+    expect((await r1.json()).erro).toBe("Há variações com o mesmo nome.");
+    const antes = (await readdir(pasta)).length;
+    const r2 = await chamar({ ...base, variacoes: [{ nome: "Preto", estoque: 1, imagemBase64: PNG }, { nome: "Azul", estoque: 1, imagemBase64: "bm9wZQ==" }] });
+    expect(r2.status).toBe(400);
+    expect((await r2.json()).erro).toMatch(/^Foto da variação "Azul"/);
+    expect((await readdir(pasta)).length).toBe(antes);
+    expect(await db.select().from(produtos)).toHaveLength(0);
+  });
+
   it("aceita data URL, acha a coleção pelo nome sem acento e numera o endereço repetido", async () => {
     const loja = await criarLoja("bg-imports");
     await db.insert(categorias).values({ lojaId: loja.id, nome: "Relógios Clássicos", slug: "relogios-classicos" });

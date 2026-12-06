@@ -198,6 +198,8 @@ export const variantes = pgTable(
     custoCentavos: integer("custo_centavos").notNull().default(0),
     estoque: integer("estoque").notNull().default(0),
     pesoGramas: integer("peso_gramas"),
+    /** foto desta variação (ex.: a cor azul); também fica na galeria do produto */
+    imagem: text("imagem"),
     ativo: boolean("ativo").notNull().default(true),
     ordem: integer("ordem").notNull().default(0),
   },

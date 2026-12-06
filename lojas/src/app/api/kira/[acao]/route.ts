@@ -143,8 +143,8 @@ export async function POST(req: Request, { params }: Ctx) {
   return Response.json({ pedidosCancelados, marketplaces });
 }
 
-// foto de até 8 MB em base64 (~10,7 MB) + textos
-const LIMITE_CORPO = 12 * 1024 * 1024;
+// várias fotos em base64 (produto e variações)
+const LIMITE_CORPO = 40 * 1024 * 1024;
 
 /** POST /api/kira/produtos?loja=<slug>: cadastra um produto à venda, com foto */
 async function cadastrarProduto(req: Request) {
@@ -153,10 +153,10 @@ async function cadastrarProduto(req: Request) {
   const loja = (await todasAsLojas()).find((l) => l.slug === slug);
   if (!loja) return Response.json({ ok: false, erro: `loja "${slug}" não existe` }, { status: 404 });
   if (Number(req.headers.get("content-length") ?? 0) > LIMITE_CORPO) {
-    return Response.json({ ok: false, erro: "A foto pode ter no máximo 8 MB." }, { status: 413 });
+    return Response.json({ ok: false, erro: "Fotos grandes demais: no máximo 8 MB cada e 30 MB ao todo." }, { status: 413 });
   }
   const texto = await req.text();
-  if (texto.length > LIMITE_CORPO) return Response.json({ ok: false, erro: "A foto pode ter no máximo 8 MB." }, { status: 413 });
+  if (texto.length > LIMITE_CORPO) return Response.json({ ok: false, erro: "Fotos grandes demais: no máximo 8 MB cada e 30 MB ao todo." }, { status: 413 });
   let corpo: unknown;
   try {
     corpo = JSON.parse(texto);
@@ -179,6 +179,7 @@ async function cadastrarProduto(req: Request) {
         imagem: r.imagem ? absoluta(r.imagem) : null,
         jaExistia: r.jaExistia,
         avisos: r.avisos,
+        variacoes: r.variacoes.map((v) => ({ ...v, imagem: v.imagem ? absoluta(v.imagem) : null })),
       },
       { status: r.jaExistia ? 200 : 201 },
     );

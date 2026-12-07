@@ -210,6 +210,7 @@ Defina `KIRA_API_TOKEN` no `.env` (um texto longo e aleatório) e, no n8n, use u
 | `GET /api/kira/clientes?q=maria` | busca de clientes |
 | `POST /api/kira/produtos?loja=bg-imports` | cadastra um produto à venda com foto (ver abaixo) |
 | `GET /api/kira/dre?loja=infinite&mes=2026-12` | DRE do mês (receita, custo das peças, margem de contribuição, custos operacionais, lucro líquido, ponto de equilíbrio), estoque a custo e a venda, produtos sem custo e um resumo pronto para o Telegram |
+| `GET /api/kira/meta?loja=bg-imports` | Meta de vendas do mês (pela estrutura de custos e pelo estoque), quanto já vendeu, quanto falta por dia e a projeção, com resumo para o Telegram |
 | `POST /api/kira/custo-produto?loja=bg-imports` | muda o custo de um produto (por id, SKU ou nome aproximado) e devolve markup e margem novos; se achar mais de um, devolve a lista sem mudar nada |
 | `POST /api/kira/despesa?loja=infinite` | lança uma despesa no Financeiro (soma nos custos operacionais do mês) |
 | `POST /api/kira/custos-fixos?loja=infinite` | lança os custos fixos do mês das Configurações, sem repetir |

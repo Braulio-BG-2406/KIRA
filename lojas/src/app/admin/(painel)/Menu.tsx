@@ -11,9 +11,9 @@ const SECOES: Secao[] = [
   { nome: "Início", href: "/admin", icone: "M3 11l9-8 9 8M5 10v10h14V10", abas: [] },
   {
     nome: "Vendas",
-    href: "/admin/pedidos",
+    href: "/admin/vendas",
     icone: "M6 7h12l-1 13H7L6 7Zm3 0a3 3 0 0 1 6 0",
-    abas: [["/admin/pedidos", "Pedidos"], ["/admin/pedidos/novo", "Nova venda"], ["/admin/clientes", "Clientes"], ["/admin/avaliacoes", "Avaliações"], ["/admin/cupons", "Cupons"]],
+    abas: [["/admin/vendas", "Painel"], ["/admin/pedidos", "Pedidos"], ["/admin/pedidos/novo", "Nova venda"], ["/admin/clientes", "Clientes"], ["/admin/avaliacoes", "Avaliações"], ["/admin/cupons", "Cupons"]],
   },
   {
     nome: "Produtos",

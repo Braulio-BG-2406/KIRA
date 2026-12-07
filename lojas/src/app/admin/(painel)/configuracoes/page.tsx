@@ -127,6 +127,15 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
                 <textarea name="custosFixos" rows={8} defaultValue={custos.custosFixos.map((f) => `${f.nome} = ${reaisParaCampo(f.valorCentavos)} ; ${f.categoria}`).join("\n")} placeholder={"Aluguel = 500,00\nLuz = 150,00 ; Contas (luz, água, internet)"} className="campo font-mono text-xs" />
               </label>
               <p className="mt-1 text-xs text-stone-500">Na DRE aparece um botão para lançar estes custos no Financeiro (a pagar), uma vez por mês, sem repetir.</p>
+              <p className="mt-5 text-sm font-medium text-stone-800">Precificação e meta</p>
+              <p className="mt-1 text-xs text-stone-500">Usados na tabela de precificação e na meta de vendas (Vendas → Painel). Ex.: preço sugerido = custo × 4 + 8,00.</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label><span className="rotulo">Markup (multiplica o custo)</span><input name="markup" inputMode="decimal" defaultValue={custos.markupPadraoCentesimos ? (custos.markupPadraoCentesimos / 100).toLocaleString("pt-BR") : ""} placeholder="ex.: 4" className="campo" /></label>
+                <label><span className="rotulo">Acréscimo no preço sugerido (R$)</span><input name="acrescimo" inputMode="decimal" defaultValue={reaisParaCampo(custos.acrescimoSugeridoCentavos)} placeholder="ex.: 8,00" className="campo" /></label>
+                <label><span className="rotulo">Desconto no atacado (%)</span><input name="descontoAtacado" inputMode="decimal" defaultValue={percentualParaCampo(custos.descontoAtacadoBp)} placeholder="ex.: 50" className="campo" /></label>
+                <label><span className="rotulo">Desconto no consignado (%)</span><input name="descontoConsignado" inputMode="decimal" defaultValue={percentualParaCampo(custos.descontoConsignadoBp)} placeholder="ex.: 20" className="campo" /></label>
+                <label><span className="rotulo">Lucro desejado sobre as vendas (%)</span><input name="lucroDesejado" inputMode="decimal" defaultValue={percentualParaCampo(custos.lucroDesejadoBp)} placeholder="ex.: 10" className="campo" /></label>
+              </div>
               <div className="mt-4 flex justify-end"><Enviar>Salvar custos</Enviar></div>
             </Cartao>
           </form>

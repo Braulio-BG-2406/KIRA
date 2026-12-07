@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { db, fecharDb } from "@/db";
 import { CUSTOS_PADRAO, custoHistorico, cupons, lancamentos, pedidoItens, pedidos, variantes, type ConfigCustos } from "@/db/schema";
-import { calcularDre, indicadoresDeEstoque, linhasDaDre, markupEMargem, type PedidoDre } from "@/lib/dre-contas";
+import { calcularDre, decomposicaoDaReceita, indicadoresDeEstoque, linhasDaDre, markupEMargem, metaDeVendas, precificarPeca, progressoDaMeta, type PedidoDre } from "@/lib/dre-contas";
 import { categoriaDaDespesa } from "@/lib/categorias-financeiro";
 import { lerPercentual, lerReais } from "@/lib/dinheiro";
 import { cancelarPedido, criarPedido, marcarComoPago, type NovoPedido } from "@/lib/pedidos";
@@ -216,6 +216,28 @@ describe("DRE com pedidos de verdade", () => {
     expect(e.semCusto).toHaveLength(0);
   });
 
+  it("painel de vendas: realizado, séries por mês e dia, canais, produtos e pedidos em aberto", async () => {
+    const { dadosDoPainel } = await import("@/lib/painel-vendas");
+    const loja = await criarLoja();
+    const a = await criarProduto(loja.id, "Relógio Aço", 30000, 10, 12000);
+    const p1 = await criarPedido(novo(loja.id, [{ varianteId: a.variante.id, quantidade: 2 }]));
+    await marcarComoPago(p1.id);
+    await criarPedido(novo(loja.id, [{ varianteId: a.variante.id, quantidade: 1 }], { jaPago: true, canal: "whatsapp" }));
+    await criarPedido(novo(loja.id, [{ varianteId: a.variante.id, quantidade: 1 }]));
+    const hoje = hojeSP();
+    const d = await dadosDoPainel(loja.id, periodoDoMes(), null);
+    expect(d.realizado).toMatchObject({ pedidos: 2, pecas: 3 });
+    expect(d.meses).toHaveLength(12);
+    expect(d.meses.at(-1)).toMatchObject({ chave: hoje.slice(0, 7), pedidos: 2 });
+    expect(d.dias.find((x) => x.chave === hoje)?.pedidos).toBe(2);
+    expect(d.porCanal.map((c) => c.canal).sort()).toEqual(["site", "whatsapp"]);
+    expect(d.produtos).toEqual([{ produto: "Relógio Aço", valorCentavos: 90000, quantidade: 3 }]);
+    expect(d.operacao.aguardandoPagamento.pedidos).toBe(1);
+    expect(d.operacao.hoje.pedidos).toBe(2);
+    const soWhats = await dadosDoPainel(loja.id, periodoDoMes(), "whatsapp");
+    expect(soWhats.realizado.pedidos).toBe(1);
+  });
+
   it("custos fixos viram despesas do mês uma vez só", async () => {
     const loja = await criarLoja();
     await salvarCustos(loja.id, custos({ custosFixos: [{ nome: "Aluguel", valorCentavos: 50000, categoria: "Aluguel" }, { nome: "Luz", valorCentavos: 15000, categoria: "Contas (luz, água, internet)" }] }));
@@ -341,6 +363,19 @@ describe("API da Kira: custos", () => {
     expect((await chamar("dre", undefined, { metodo: "GET", busca: "&mes=2026-13" })).status).toBe(400);
   });
 
+  it("GET meta devolve a meta do mês e quanto falta", async () => {
+    const loja = await criarLoja("bg-imports");
+    await criarProduto(loja.id, "Relógio", 40000, 10, 10000);
+    await salvarCustos(loja.id, custos({ lucroDesejadoBp: 1000, custosFixos: [{ nome: "Aluguel", valorCentavos: 65000, categoria: "Aluguel" }] }));
+    const r = await chamar("meta", undefined, { metodo: "GET" });
+    expect(r.status).toBe(200);
+    const [l] = (await r.json()).lojas;
+    // margem 75% (custo 25%), lucro 10%: 650 ÷ 0,65 = 1.000
+    expect(l.meta).toMatchObject({ margemContribuicaoPct: 75, metaCentavos: 100000, pedidosMeta: 3 });
+    expect(l.progresso).toMatchObject({ vendidoCentavos: 0, faltaCentavos: 100000 });
+    expect(l.resumoTexto).toMatch(/meta de .*R\$\s?1\.000,00/);
+  });
+
   it("custos-fixos lança a lista do mês uma vez", async () => {
     const loja = await criarLoja("bg-imports");
     await salvarCustos(loja.id, custos({ custosFixos: [{ nome: "Aluguel", valorCentavos: 50000, categoria: "Aluguel" }] }));
@@ -368,8 +403,92 @@ describe("custos da Infinite", () => {
     const { CUSTOS_INFINITE } = await import("@/lib/custos-infinite");
     const sql = await readFile(new URL("../../drizzle/0013_dre_e_custos.sql", import.meta.url), "utf8");
     const json = sql.match(/SELECT "id", '(.+)'::jsonb FROM "lojas" WHERE "slug" = 'infinite'/)![1].replace(/''/g, "'");
-    expect(JSON.parse(json)).toEqual(CUSTOS_INFINITE);
+    const sql14 = await readFile(new URL("../../drizzle/0014_precificacao_e_meta.sql", import.meta.url), "utf8");
+    const novos = sql14.match(/SET "config" = '(.+)'::jsonb \|\| "config"/)![1];
+    // 0013 grava a base; 0014 acrescenta precificação e meta
+    expect({ ...JSON.parse(novos), ...JSON.parse(json) }).toEqual(CUSTOS_INFINITE);
     expect(CUSTOS_INFINITE.insumosPorPecaCentavos).toBe(100 + 15 + 400 + 23 + 100 + 40 + 150);
     expect(CUSTOS_INFINITE.custosFixos.reduce((s, f) => s + f.valorCentavos, 0)).toBe(389190);
+  });
+});
+
+describe("precificação e decomposição", () => {
+  it("bate com a planilha da Infinite: varejo = custo × 4 + 8, atacado ÷ 2, consignado ÷ 1,25", async () => {
+    const { CUSTOS_INFINITE } = await import("@/lib/custos-infinite");
+    // VENEZIANA 45+5: custo da peça 10,50 → varejo 49,99 na planilha
+    const p = precificarPeca(4999, 1050, CUSTOS_INFINITE);
+    expect(p.sugeridoCentavos).toBe(5000);
+    expect(p.atacadoCentavos).toBe(2500);
+    expect(p.consignadoCentavos).toBe(3999);
+    // 49,99 − 10,50 − 8,28 insumos = 31,21 no site; com 30% da vendedora (15,00) = 16,21
+    expect(p.lucroSiteCentavos).toBe(3121);
+    expect(p.lucroVendedoraCentavos).toBe(3121 - 1500);
+    expect(p.markup).toBe(4.76);
+    // loja sem markup padrão nem atacado: colunas vazias
+    expect(precificarPeca(4999, 1050, custos())).toMatchObject({ sugeridoCentavos: null, atacadoCentavos: null, consignadoCentavos: null, lucroSiteCentavos: 3949 });
+  });
+
+  it("decomposição: custos e lucro somam a receita líquida", () => {
+    const d = calcularDre([pedido({ canal: "whatsapp" })], [{ categoria: "Aluguel", valorCentavos: 1000 }], custos({ comissaoBp: 3000, insumosPorPecaCentavos: 500 }));
+    const partes = decomposicaoDaReceita(d);
+    expect(partes.map((p) => p.nome)).toEqual(["Custo das peças", "Embalagem e insumos", "Comissão das vendedoras", "Aluguel", "Lucro líquido"]);
+    expect(partes.reduce((s, p) => s + p.valorCentavos, 0)).toBe(d.receitaLiquidaCentavos);
+    expect(partes.at(-1)).toMatchObject({ valorCentavos: 1500, pct: 15 }); // 100 − 40 − 5 − 30 − 10
+  });
+});
+
+describe("meta de vendas", () => {
+  const estoque = (custo: number, venda: number, pecas: number) => ({
+    pecas,
+    valorCustoCentavos: custo,
+    valorVendaCentavos: venda,
+    markupMedio: null,
+    lucroPotencialCentavos: venda - custo,
+    valorVendaSemCustoCentavos: 0,
+    semCusto: [],
+  });
+  const semHistorico = { meses: 3, pedidos: 0, pecas: 0, receitaLiquidaCentavos: 0, custosOperacionaisCentavos: 0 };
+
+  it("meta = custos fixos ÷ (margem − lucro desejado), com o ticket do preço médio do estoque", () => {
+    // estoque com markup 4 (custo 25% do preço); 100 peças de R$ 50
+    const c = custos({ custosFixos: [{ nome: "Aluguel", valorCentavos: 100000, categoria: "Aluguel" }], impostoBp: 500, lucroDesejadoBp: 1000 });
+    const m = metaDeVendas(estoque(125000, 500000, 100), c, semHistorico);
+    expect(m.margemContribuicaoPct).toBe(70); // 100 − 25 − 5
+    expect(m.equilibrioCentavos).toBe(142857); // 1000 ÷ 0,70
+    expect(m.metaCentavos).toBe(166667); // 1000 ÷ 0,60
+    expect(m.ticketMedioCentavos).toBe(5000);
+    expect(m.fonteTicket).toBe("estoque");
+    expect(m.pedidosMeta).toBe(34);
+    expect(m.mesesDeEstoque).toBe(3); // 5000 ÷ 1666,67
+    expect(m.reposicaoCentavos).toBe(41667);
+  });
+
+  it("usa o ticket e as peças por pedido das vendas quando há histórico; insumos entram na margem", () => {
+    const c = custos({ custosFixos: [{ nome: "Aluguel", valorCentavos: 100000, categoria: "Aluguel" }], insumosPorPecaCentavos: 500, lucroDesejadoBp: 0 });
+    const m = metaDeVendas(estoque(125000, 500000, 100), c, { meses: 3, pedidos: 10, pecas: 20, receitaLiquidaCentavos: 100000, custosOperacionaisCentavos: 0 });
+    expect(m.ticketMedioCentavos).toBe(10000);
+    expect(m.pecasPorPedido).toBe(2);
+    expect(m.margemContribuicaoPct).toBe(65); // 100 − 25 − (2 × 5 ÷ 100)
+    expect(m.metaCentavos).toBe(m.equilibrioCentavos);
+  });
+
+  it("sem custos fixos cadastrados usa a média do Financeiro; margem pequena demais avisa e não inventa meta", () => {
+    const m = metaDeVendas(estoque(125000, 500000, 100), custos({ lucroDesejadoBp: 1000 }), { ...semHistorico, custosOperacionaisCentavos: 300000 });
+    expect(m.custosFixosCentavos).toBe(100000);
+    expect(m.fonteFixos).toBe("financeiro");
+    const ruim = metaDeVendas(estoque(475000, 500000, 100), custos({ custosFixos: [{ nome: "A", valorCentavos: 1000, categoria: "Aluguel" }], lucroDesejadoBp: 1000 }), semHistorico);
+    expect(ruim.metaCentavos).toBeNull();
+    expect(ruim.avisos.join(" ")).toContain("não dá para ter 10% de lucro");
+    expect(metaDeVendas(estoque(0, 500000, 100), custos(), semHistorico).metaCentavos).toBeNull();
+  });
+
+  it("progresso: falta, projeção pelo ritmo e quanto vender por dia", () => {
+    const m = metaDeVendas(estoque(125000, 500000, 100), custos({ custosFixos: [{ nome: "A", valorCentavos: 100000, categoria: "Aluguel" }], impostoBp: 500, lucroDesejadoBp: 1000 }), semHistorico);
+    const g = progressoDaMeta(m, 50000, 10, 10, 31);
+    expect(g.faltaCentavos).toBe(116667);
+    expect(g.projecaoCentavos).toBe(155000);
+    expect(g.porDiaNecessarioCentavos).toBe(Math.round(116667 / 22));
+    expect(g.faltamPedidos).toBe(24);
+    expect(g.pctDaMeta).toBe(30);
   });
 });

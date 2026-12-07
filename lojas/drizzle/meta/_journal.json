@@ -99,6 +99,13 @@
       "when": 1796673481673,
       "tag": "0013_dre_e_custos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796674905559,
+      "tag": "0014_precificacao_e_meta",
+      "breakpoints": true
     }
   ]
 }

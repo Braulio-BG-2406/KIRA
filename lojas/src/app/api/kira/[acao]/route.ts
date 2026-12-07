@@ -18,7 +18,7 @@ import { CorpoProdutoKira, cadastrarProdutoDaKira } from "@/lib/cadastro-kira";
 import { ErroNegocio } from "@/lib/erros";
 import { salvarFotoDePassagem, tipoPelaAssinatura } from "@/lib/uploads";
 import { CorpoCustoProduto, CorpoDespesa, atualizarCustoPelaKira, lancarDespesaDaKira } from "@/lib/custos-kira";
-import { lancarCustosFixos, periodoDoMes, periodoLivre, relatorioDre } from "@/lib/dre";
+import { lancarCustosFixos, metaDoMes, periodoDoMes, periodoLivre, relatorioDre } from "@/lib/dre";
 import { linhasDaDre } from "@/lib/dre-contas";
 import { formatarReais } from "@/lib/dinheiro";
 import type { Loja } from "@/db/schema";
@@ -145,8 +145,13 @@ export async function GET(req: Request, { params }: Ctx) {
     return Response.json({ lojas: await Promise.all(lojas.map((l) => dreParaKira(l, periodo))) });
   }
 
+  if (acao === "meta") {
+    if (lojas.length === 0) return Response.json({ erro: "loja não encontrada" }, { status: 404 });
+    return Response.json({ lojas: await Promise.all(lojas.map(metaParaKira)) });
+  }
+
   return Response.json(
-    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST manutencao"] },
+    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "meta", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST manutencao"] },
     { status: 404 },
   );
 }
@@ -399,4 +404,27 @@ async function custosFixos(req: Request) {
     total: reais(res.totalCentavos),
     mensagem: res.lancados ? `${res.lancados} custo(s) fixo(s) lançado(s) como a pagar.` : "Os custos fixos deste mês já estavam lançados (ou a lista está vazia).",
   });
+}
+
+/** meta de vendas do mês e quanto falta, pronta para a Kira */
+async function metaParaKira(l: Loja) {
+  const { mes, meta: m, progresso: g } = await metaDoMes(l.id);
+  const pctTxt = (v: number | null) => (v == null ? "—" : `${v.toLocaleString("pt-BR")}%`);
+  return {
+    loja: l.slug,
+    nome: l.nome,
+    mes: mes.mes,
+    meta: m,
+    progresso: g,
+    resumoTexto:
+      m.metaCentavos == null
+        ? `${l.nome}: ainda não dá para calcular a meta. ${m.avisos.join(" ")}`
+        : [
+            `${l.nome}, meta de ${mes.rotulo}: ${formatarReais(m.metaCentavos)} (${m.pedidosMeta} pedidos de ${formatarReais(m.ticketMedioCentavos)})`,
+            `Vendido até hoje: ${formatarReais(g.vendidoCentavos)} (${pctTxt(g.pctDaMeta)} da meta), ${g.pedidos} pedido(s)`,
+            g.faltaCentavos > 0 ? `Falta: ${formatarReais(g.faltaCentavos)}, ${formatarReais(g.porDiaNecessarioCentavos)} por dia` : "Meta batida!",
+            `No ritmo de hoje o mês fecha em ${formatarReais(g.projecaoCentavos)}`,
+            `Empatar (lucro zero): ${formatarReais(m.equilibrioCentavos ?? 0)}`,
+          ].join("\n"),
+  };
 }

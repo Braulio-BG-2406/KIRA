@@ -15,6 +15,15 @@
 - **Início**: dois cartões novos, **Margem de contribuição no mês** e **Lucro líquido no mês** (tocam e abrem a DRE).
 - **Histórico de custo**: toda mudança de custo (pela Kira ou no cadastro do produto) fica registrada; as últimas aparecem na DRE.
 - Valor "1.500" (sem vírgula) agora é lido como mil e quinhentos em todo o painel.
+- **Vendas → Painel** (nova primeira aba de Vendas; o menu Vendas abre nela), no formato de um painel de gestão:
+  - Faixa escura com filtros: **De / Até** e **Tipo de venda** (site, WhatsApp, Instagram, loja física, Mercado Livre, Shopee). A loja é a escolhida no alto do menu (BG Imports ou Infinite).
+  - Cartões: **Venda realizada** (com a margem e o projetado para o mês), **Meta do mês**, **Desvio da meta** (quanto falta e % atingido) e **Data prevista da meta** no ritmo atual (com os dias úteis que faltam).
+  - Gráficos: **meta x realizado dos últimos 12 meses**, **vendas por dia** com a linha da meta por dia, **carteira de clientes** (cadastrados, compraram, novos, voltaram), **vendas por canal**, **produtos mais vendidos** (valor e quantidade) e **desempenho por pedido** (ticket médio, aguardando pagamento, para enviar, cancelados). Passar o mouse mostra os valores.
+  - **Meta de vendas** calculada sozinha a partir do estoque e da estrutura de custos: margem de cada venda = 100% − custo das peças (pelo markup do estoque) − taxa do cartão − imposto − comissão − insumos e embalagem; **meta = custos fixos ÷ (margem − lucro desejado)**; empatar = custos fixos ÷ margem. Pedidos necessários = meta ÷ ticket médio (dos últimos 3 meses; sem vendas, o preço médio do estoque). Mostra também quantos meses o estoque dura nessa meta e quanto repor por mês. O quadro **"Como a meta foi calculada"** mostra a conta inteira.
+  - **Decomposição dos custos**: para onde vai cada R$ 100 vendido (custo das peças, taxas, imposto, frete, embalagem e insumos, comissão, despesas por categoria e o lucro).
+  - **Tabela de precificação** por peça, no formato da planilha: custo, preço, **sugerido** (custo × markup + acréscimo), **atacado**, **consignado**, insumos, taxa + imposto, comissão, lucro no site e com vendedora, margem e markup. Amarelo = sem custo; vermelho = dá prejuízo. Tem busca.
+- **Configurações → Custos das vendas → Precificação e meta**: markup (ex.: 4), acréscimo do preço sugerido (ex.: 8,00), desconto no atacado %, no consignado % e **lucro desejado %** (padrão 10%). A Infinite já vem com os da planilha: × 4 + 8,00, atacado 50%, consignado 20% (a migração 0014 grava isso sem apagar o que já foi ajustado).
+- **BG Imports**: o painel funciona igual, mas a meta só aparece depois de cadastrar os custos fixos dela (Ajustes → Custos das vendas). Sem eles o cartão da meta pede o cadastro.
 
 ## Atualizar a VPS
 
@@ -38,7 +47,7 @@ docker compose up -d --build
 
 A migração 0013 (tabelas novas `loja_custos` e `custo_historico`, duas colunas em `pedidos` e os custos da Infinite) roda sozinha. Para conferir: abra o painel → Financeiro → DRE.
 
-> Esta branch já inclui a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`): a atualização leva as duas coisas juntas. As migrações 0012 (conta do cliente) e 0013 (DRE e custos) rodam sozinhas, nessa ordem.
+> Esta branch já inclui a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`): a atualização leva as duas coisas juntas. As migrações 0012 (conta do cliente), 0013 (DRE e custos) e 0014 (precificação e meta) rodam sozinhas, nessa ordem.
 
 ## Ligar na Kira (n8n)
 
@@ -106,9 +115,21 @@ Lucro líquido: R$ 25,73 (3,5%); antes: R$ 0,00
 Estoque: R$ 2.885,00 a custo, R$ 9.669,30 a preço de venda
 ```
 
+### Meta do mês — `GET /api/kira/meta?loja=bg-imports`
+
+Sem `loja`, as duas. Devolve `meta` (meta, empatar, margem estimada, ticket, pedidos e peças necessários, meses de estoque, avisos), `progresso` (vendido, % da meta, falta, por dia necessário, projeção) e `resumoTexto`:
+
+```
+BG Imports, meta de Dezembro de 2026: R$ 3.986,45 (20 pedidos de R$ 205,65)
+Vendido até hoje: R$ 499,40 (12,5% da meta), 4 pedido(s)
+Falta: R$ 3.487,05, R$ 140,00 por dia
+No ritmo de hoje o mês fecha em R$ 2.211,63
+Empatar (lucro zero): R$ 3.292,63
+```
+
 ### No n8n
 
-Na ferramenta HTTP Request da Kira: método, URL (`https://painel.177-153-67-118.sslip.io/api/kira/...`), autenticação pela credencial "Header Auth" que já guarda o token, corpo JSON. Sugestão de instrução para a Kira: *"Quando o dono disser o custo de um produto, chame custo-produto; se voltar `opcoes`, pergunte qual é. Quando ele disser um gasto, chame despesa e responda com `custosOperacionaisDoMes`. Para 'como está o mês', chame dre e responda com `resumoTexto`. Avise se houver `produtosSemCusto`."*
+Na ferramenta HTTP Request da Kira: método, URL (`https://painel.177-153-67-118.sslip.io/api/kira/...`), autenticação pela credencial "Header Auth" que já guarda o token, corpo JSON. Sugestão de instrução para a Kira: *"Quando o dono disser o custo de um produto, chame custo-produto; se voltar `opcoes`, pergunte qual é. Quando ele disser um gasto, chame despesa e responda com `custosOperacionaisDoMes`. Para 'como está o mês', chame dre e responda com `resumoTexto`; para 'e a meta?', chame meta. Avise se houver `produtosSemCusto`."*
 
 ## Roteiro de teste manual (no painel)
 
@@ -122,3 +143,7 @@ Na ferramenta HTTP Request da Kira: método, URL (`https://painel.177-153-67-118
 8. Mude o mês nas setas e use o período De/Até: a coluna "Antes" mostra o período anterior.
 9. **Baixar CSV** e abra no Excel.
 10. **Início**: os cartões "Margem de contribuição no mês" e "Lucro líquido no mês" batem com a DRE.
+11. **Vendas → Painel**: os cartões do topo (venda realizada, meta, desvio, data prevista) e os gráficos aparecem. Troque a loja no alto do menu para ver a BG Imports. Filtre por De/Até e por Tipo de venda (ex.: WhatsApp): os números mudam.
+12. Em **Ajustes → Custos das vendas**, mude o "Lucro desejado" de 10 para 20: a meta do painel sobe. Na BG, cadastre os custos fixos para a meta aparecer.
+13. Na **tabela de precificação** da Infinite, uma peça de custo R$ 10,50 mostra sugerido R$ 50,00, atacado metade do preço e consignado 20% a menos.
+14. Peça à Kira "como está a meta do mês?" (chama `GET /api/kira/meta`).

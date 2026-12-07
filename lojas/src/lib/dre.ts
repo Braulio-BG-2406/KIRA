@@ -3,7 +3,7 @@ import { and, asc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-or
 import { db } from "@/db";
 import { CUSTOS_PADRAO, lancamentos, type CustoFixo, lojaCustos, pedidoItens, pedidos, produtos, variantes, type ConfigCustos } from "@/db/schema";
 import { diaSP, hojeSP, somarDias } from "./datas";
-import { calcularDre, indicadoresDeEstoque, type Dre, type PedidoDre } from "./dre-contas";
+import { calcularDre, indicadoresDeEstoque, metaDeVendas, progressoDaMeta, type Dre, type PedidoDre } from "./dre-contas";
 
 export type PeriodoDre = { de: string; ate: string; inicio: Date; fim: Date; rotulo: string; mes: string | null };
 
@@ -128,8 +128,9 @@ export async function dreDoPeriodo(lojaId: number, p: PeriodoDre, config?: Confi
   return calcularDre(ps, ds, c);
 }
 
-export async function estoqueDaLoja(lojaId: number) {
-  const vs = await db
+/** todas as variações com estoque, preço e custo (para o estoque e a tabela de precificação) */
+export async function variantesDaLoja(lojaId: number) {
+  return db
     .select({
       produtoId: produtos.id,
       produto: produtos.nome,
@@ -144,7 +145,10 @@ export async function estoqueDaLoja(lojaId: number) {
     .innerJoin(produtos, eq(produtos.id, variantes.produtoId))
     .where(eq(produtos.lojaId, lojaId))
     .orderBy(asc(produtos.nome), asc(variantes.ordem));
-  return indicadoresDeEstoque(vs);
+}
+
+export async function estoqueDaLoja(lojaId: number) {
+  return indicadoresDeEstoque(await variantesDaLoja(lojaId));
 }
 
 /** DRE do período, a do período anterior, o estoque e a configuração, de uma vez */
@@ -186,4 +190,30 @@ export async function lancarCustosFixos(lojaId: number, mes: string) {
     );
   }
   return { lancados: faltam.length, totalCentavos: faltam.reduce((s, f) => s + f.valorCentavos, 0) };
+}
+
+/**
+ * Meta de vendas do mês (pela estrutura de custos e pelo estoque) e quanto já foi vendido.
+ * O ticket médio e as peças por pedido vêm dos 3 meses fechados anteriores.
+ */
+export async function metaDoMes(lojaId: number, hoje = hojeSP()) {
+  const mes = hoje.slice(0, 7);
+  const p = periodoDoMes(mes);
+  const historicoP = periodoLivre(periodoDoMes(deslocarMes(mes, -3)).de, periodoDoMes(deslocarMes(mes, -1)).ate);
+  const config = await custosDaLoja(lojaId);
+  const [estoque, hist, atual] = await Promise.all([
+    estoqueDaLoja(lojaId),
+    dreDoPeriodo(lojaId, historicoP, config),
+    dreDoPeriodo(lojaId, periodoLivre(p.de, hoje), config),
+  ]);
+  const meta = metaDeVendas(estoque, config, {
+    meses: 3,
+    pedidos: hist.pedidos,
+    pecas: hist.custosVariaveis.pecas,
+    receitaLiquidaCentavos: hist.receitaLiquidaCentavos,
+    custosOperacionaisCentavos: hist.custosOperacionaisCentavos,
+  });
+  const diasNoMes = Number(p.ate.slice(8));
+  const progresso = progressoDaMeta(meta, atual.receitaLiquidaCentavos, atual.pedidos, Number(hoje.slice(8)), diasNoMes);
+  return { mes: p, meta, progresso, atual, estoque, config };
 }

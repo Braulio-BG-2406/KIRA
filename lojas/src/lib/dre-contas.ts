@@ -343,3 +343,198 @@ export function linhasDaDre(a: Dre, b: Dre): LinhaDre[] {
   add("= Lucro líquido", (d) => d.lucroLiquidoCentavos, "resultado", (d) => d.lucroLiquidoPct);
   return linhas;
 }
+
+export type PrecoPeca = {
+  /** custo × markup + acréscimo (null quando a loja não usa markup padrão) */
+  sugeridoCentavos: number | null;
+  atacadoCentavos: number | null;
+  consignadoCentavos: number | null;
+  insumosCentavos: number;
+  /** taxa do cartão (o pior caso) + imposto */
+  taxaCentavos: number;
+  impostoCentavos: number;
+  comissaoCentavos: number;
+  /** venda no site: sem comissão quando ela vale só fora do site */
+  lucroSiteCentavos: number;
+  /** venda pela vendedora (com comissão) */
+  lucroVendedoraCentavos: number;
+  margemSitePct: number | null;
+  margemVendedoraPct: number | null;
+  markup: number | null;
+};
+
+/** decomposição do preço de uma peça, no jeito da planilha de precificação */
+export function precificarPeca(precoCentavos: number, custoCentavos: number, c: ConfigCustos): PrecoPeca {
+  const insumos = c.insumosPorPecaCentavos;
+  const taxa = aplicar(precoCentavos, c.taxaCartaoBp);
+  const imposto = aplicar(precoCentavos, c.impostoBp);
+  const comissao = aplicar(precoCentavos, c.comissaoBp);
+  const base = precoCentavos - custoCentavos - insumos - taxa - imposto;
+  const lucroSite = c.comissaoSoForaDoSite ? base : base - comissao;
+  const lucroVendedora = base - comissao;
+  const descontar = (bp: number) => (bp > 0 ? Math.round(precoCentavos * (1 - bp / 10000)) : null);
+  return {
+    sugeridoCentavos: c.markupPadraoCentesimos > 0 && custoCentavos > 0 ? Math.round((custoCentavos * c.markupPadraoCentesimos) / 100) + c.acrescimoSugeridoCentavos : null,
+    atacadoCentavos: descontar(c.descontoAtacadoBp),
+    consignadoCentavos: descontar(c.descontoConsignadoBp),
+    insumosCentavos: insumos,
+    taxaCentavos: taxa,
+    impostoCentavos: imposto,
+    comissaoCentavos: comissao,
+    lucroSiteCentavos: lucroSite,
+    lucroVendedoraCentavos: lucroVendedora,
+    margemSitePct: pct(lucroSite, precoCentavos),
+    margemVendedoraPct: pct(lucroVendedora, precoCentavos),
+    markup: custoCentavos > 0 ? Math.round((precoCentavos / custoCentavos) * 100) / 100 : null,
+  };
+}
+
+export type ParteDecomposicao = { nome: string; valorCentavos: number; pct: number | null; tipo: "custo" | "lucro" };
+
+/** para onde foi a receita líquida do período: cada custo e o que sobrou de lucro */
+export function decomposicaoDaReceita(d: Dre): ParteDecomposicao[] {
+  const r = d.receitaLiquidaCentavos;
+  const v = d.custosVariaveis;
+  const partes: [string, number][] = [
+    ["Custo das peças", d.cmvCentavos],
+    ["Taxas de pagamento", v.taxasCentavos],
+    ["Imposto", v.impostoCentavos],
+    ["Frete", v.freteCentavos],
+    ["Embalagem e insumos", v.embalagemCentavos + v.insumosCentavos],
+    ["Comissão das vendedoras", v.comissaoCentavos],
+    ...d.custosOperacionais.map((o) => [o.nome, o.valorCentavos] as [string, number]),
+  ];
+  return [
+    ...partes.filter(([, x]) => x > 0).map(([nome, valorCentavos]) => ({ nome, valorCentavos, pct: pct(valorCentavos, r), tipo: "custo" as const })),
+    { nome: d.lucroLiquidoCentavos >= 0 ? "Lucro líquido" : "Prejuízo", valorCentavos: d.lucroLiquidoCentavos, pct: pct(d.lucroLiquidoCentavos, r), tipo: "lucro" },
+  ];
+}
+
+/** o que a loja vendeu nos últimos meses (para o ticket médio e as peças por pedido) */
+export type HistoricoVendas = { meses: number; pedidos: number; pecas: number; receitaLiquidaCentavos: number; custosOperacionaisCentavos: number };
+
+export type MetaVendas = {
+  custosFixosCentavos: number;
+  fonteFixos: "configuracao" | "financeiro" | "nenhum";
+  ticketMedioCentavos: number;
+  fonteTicket: "vendas" | "estoque" | "nenhum";
+  precoMedioPecaCentavos: number;
+  pecasPorPedido: number;
+  /** cada parte em % das vendas, estimada pela estrutura de custos e pelo estoque */
+  estrutura: { nome: string; pct: number }[];
+  margemContribuicaoPct: number | null;
+  lucroDesejadoPct: number;
+  /** vendas para pagar todos os custos (lucro zero) */
+  equilibrioCentavos: number | null;
+  /** vendas para pagar tudo e sobrar o lucro desejado */
+  metaCentavos: number | null;
+  lucroNaMetaCentavos: number | null;
+  pedidosMeta: number | null;
+  pedidosEquilibrio: number | null;
+  pecasMeta: number | null;
+  /** custo das peças que saem do estoque no mês, na meta (o que precisa repor) */
+  reposicaoCentavos: number | null;
+  /** quantos meses o estoque de hoje dura vendendo a meta */
+  mesesDeEstoque: number | null;
+  avisos: string[];
+};
+
+const umaCasa = (x: number) => Math.round(x * 10) / 10;
+
+/**
+ * Meta de vendas do mês tirada da estrutura de custos:
+ * margem de contribuição estimada = 100% − custo das peças (pelo markup do estoque) − taxa do cartão − imposto − comissão − insumos e embalagem;
+ * equilíbrio = custos fixos ÷ margem; meta = custos fixos ÷ (margem − lucro desejado).
+ */
+export function metaDeVendas(estoque: IndicadoresEstoque, c: ConfigCustos, h: HistoricoVendas): MetaVendas {
+  const avisos: string[] = [];
+  const fixosConfig = c.custosFixos.reduce((s, f) => s + f.valorCentavos, 0);
+  const fixosFinanceiro = h.meses > 0 ? Math.round(h.custosOperacionaisCentavos / h.meses) : 0;
+  const custosFixos = fixosConfig > 0 ? fixosConfig : fixosFinanceiro;
+  const fonteFixos = fixosConfig > 0 ? "configuracao" : fixosFinanceiro > 0 ? "financeiro" : "nenhum";
+  if (fonteFixos === "nenhum") avisos.push("Cadastre os custos fixos em Configurações → Custos das vendas: sem eles a meta fica zerada.");
+
+  const precoMedioPeca = estoque.pecas > 0 ? Math.round(estoque.valorVendaCentavos / estoque.pecas) : 0;
+  const temHistorico = h.pedidos >= 5;
+  const pecasPorPedido = temHistorico && h.pecas > 0 ? Math.round((h.pecas / h.pedidos) * 10) / 10 : 1;
+  const ticket = temHistorico ? Math.round(h.receitaLiquidaCentavos / h.pedidos) : precoMedioPeca;
+  const fonteTicket = temHistorico ? "vendas" : precoMedioPeca > 0 ? "estoque" : "nenhum";
+
+  const estrutura: { nome: string; pct: number }[] = [];
+  const vendaComCusto = estoque.valorVendaCentavos - estoque.valorVendaSemCustoCentavos;
+  if (estoque.valorCustoCentavos > 0 && vendaComCusto > 0) estrutura.push({ nome: "Custo das peças", pct: (estoque.valorCustoCentavos / vendaComCusto) * 100 });
+  else avisos.push("Nenhuma peça do estoque tem custo cadastrado: não dá para estimar a margem.");
+  if (estoque.valorVendaSemCustoCentavos > 0) avisos.push("Há peças sem custo no estoque: a estimativa usa só as que têm custo.");
+  if (c.taxaCartaoBp > 0) estrutura.push({ nome: "Taxa do cartão", pct: c.taxaCartaoBp / 100 });
+  if (c.impostoBp > 0) estrutura.push({ nome: "Imposto", pct: c.impostoBp / 100 });
+  if (c.comissaoBp > 0 && !c.comissaoSoForaDoSite) estrutura.push({ nome: "Comissão", pct: c.comissaoBp / 100 });
+  const porPedido = c.insumosPorPecaCentavos * pecasPorPedido + c.embalagemCentavos;
+  if (porPedido > 0 && ticket > 0) estrutura.push({ nome: "Insumos e embalagem", pct: (porPedido / ticket) * 100 });
+
+  const custoPecasPct = estrutura.find((e) => e.nome === "Custo das peças")?.pct ?? null;
+  const mc = custoPecasPct == null ? null : 100 - estrutura.reduce((s, e) => s + e.pct, 0);
+  const lucro = c.lucroDesejadoBp / 100;
+  const equilibrio = mc != null && mc > 0 ? Math.round(custosFixos / (mc / 100)) : null;
+  const meta = mc != null && mc - lucro > 0 ? Math.round(custosFixos / ((mc - lucro) / 100)) : null;
+  if (mc != null && mc <= 0) avisos.push("Com esses preços e custos, cada venda dá prejuízo antes mesmo dos custos fixos: reveja os preços.");
+  else if (mc != null && meta == null) avisos.push(`Com essa estrutura não dá para ter ${umaCasa(lucro)}% de lucro: a margem de cada venda é só ${umaCasa(mc)}%.`);
+  if (c.comissaoBp > 0 && c.comissaoSoForaDoSite) avisos.push(`A meta considera venda no site. Nas vendas pelas vendedoras sai mais ${umaCasa(c.comissaoBp / 100)}% de comissão.`);
+  if (c.taxaCartaoBp === 0 && c.impostoBp === 0) avisos.push("Taxa do cartão e imposto estão zerados em Configurações: se você paga, a meta real é maior.");
+
+  const pedidosMeta = meta != null && ticket > 0 ? Math.ceil(meta / ticket) : null;
+  const mesesDeEstoque = meta != null && meta > 0 && estoque.valorVendaCentavos > 0 ? umaCasa(estoque.valorVendaCentavos / meta) : null;
+  if (mesesDeEstoque != null && mesesDeEstoque < 1) avisos.push("O estoque de hoje não chega para bater a meta do mês: precisa repor.");
+  if (mesesDeEstoque != null && mesesDeEstoque > 12) avisos.push("O estoque dá para mais de um ano na meta: dinheiro parado, vale fazer promoção das peças paradas.");
+
+  return {
+    custosFixosCentavos: custosFixos,
+    fonteFixos,
+    ticketMedioCentavos: ticket,
+    fonteTicket,
+    precoMedioPecaCentavos: precoMedioPeca,
+    pecasPorPedido,
+    estrutura: estrutura.map((e) => ({ nome: e.nome, pct: umaCasa(e.pct) })),
+    margemContribuicaoPct: mc == null ? null : umaCasa(mc),
+    lucroDesejadoPct: umaCasa(lucro),
+    equilibrioCentavos: equilibrio,
+    metaCentavos: meta,
+    lucroNaMetaCentavos: meta == null ? null : Math.round((meta * c.lucroDesejadoBp) / 10000),
+    pedidosMeta,
+    pedidosEquilibrio: equilibrio != null && ticket > 0 ? Math.ceil(equilibrio / ticket) : null,
+    pecasMeta: pedidosMeta == null ? null : Math.ceil(pedidosMeta * pecasPorPedido),
+    reposicaoCentavos: meta != null && custoPecasPct != null ? Math.round((meta * custoPecasPct) / 100) : null,
+    mesesDeEstoque,
+    avisos,
+  };
+}
+
+export type ProgressoMeta = {
+  vendidoCentavos: number;
+  pedidos: number;
+  pctDaMeta: number | null;
+  faltaCentavos: number;
+  /** no ritmo de hoje, quanto o mês fecha */
+  projecaoCentavos: number;
+  /** quanto vender por dia daqui ao fim do mês para bater a meta */
+  porDiaNecessarioCentavos: number;
+  faltamPedidos: number | null;
+  diasPassados: number;
+  diasNoMes: number;
+};
+
+export function progressoDaMeta(meta: MetaVendas, vendidoCentavos: number, pedidos: number, diaHoje: number, diasNoMes: number): ProgressoMeta {
+  const alvo = meta.metaCentavos ?? 0;
+  const falta = Math.max(0, alvo - vendidoCentavos);
+  const restantes = Math.max(1, diasNoMes - diaHoje + 1);
+  return {
+    vendidoCentavos,
+    pedidos,
+    pctDaMeta: pct(vendidoCentavos, alvo),
+    faltaCentavos: falta,
+    projecaoCentavos: Math.round((vendidoCentavos / Math.max(1, diaHoje)) * diasNoMes),
+    porDiaNecessarioCentavos: Math.round(falta / restantes),
+    faltamPedidos: meta.pedidosMeta == null ? null : Math.max(0, meta.pedidosMeta - pedidos),
+    diasPassados: diaHoje,
+    diasNoMes,
+  };
+}

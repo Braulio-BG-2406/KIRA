@@ -239,6 +239,13 @@ export async function acaoSalvarCustos(fd: FormData) {
       if (v == null || v < 0) throw new ErroNegocio(`${rotulo}: valor inválido.`);
       return v;
     };
+    const markupCampo = () => {
+      const t = texto(fd, "markup").replace(/x$/i, "").trim();
+      if (!t) return 0;
+      const v = Number(t.replace(",", "."));
+      if (!Number.isFinite(v) || v < 1 || v > 50) throw new ErroNegocio("Markup: use um número como 4 (preço = custo × 4).");
+      return Math.round(v * 100);
+    };
     const custosFixos: CustoFixo[] = [];
     for (const linha of texto(fd, "custosFixos").split(/\n/)) {
       if (!linha.trim()) continue;
@@ -263,6 +270,11 @@ export async function acaoSalvarCustos(fd: FormData) {
       insumosPorPecaCentavos: reaisCampo("insumos", "Insumos por peça"),
       freteGratisCentavos: reaisCampo("freteGratis", "Frete grátis"),
       custosFixos,
+      markupPadraoCentesimos: markupCampo(),
+      acrescimoSugeridoCentavos: reaisCampo("acrescimo", "Acréscimo no preço sugerido"),
+      descontoAtacadoBp: pctCampo("descontoAtacado", "Desconto no atacado"),
+      descontoConsignadoBp: pctCampo("descontoConsignado", "Desconto no consignado"),
+      lucroDesejadoBp: pctCampo("lucroDesejado", "Lucro desejado"),
     });
   }, "Custos salvos. A DRE já usa os valores novos.");
 }

@@ -10,6 +10,13 @@ export const CUSTOS_INFINITE: ConfigCustos = {
   insumosPorPecaCentavos: 828,
   comissaoBp: 3000,
   comissaoSoForaDoSite: true,
+  // planilha: varejo = custo × 4 + 8; atacado = varejo ÷ 2; consignado = varejo ÷ 1,25
+  markupPadraoCentesimos: 400,
+  acrescimoSugeridoCentavos: 800,
+  descontoAtacadoBp: 5000,
+  descontoConsignadoBp: 2000,
+  // meta de vendas: quanto vender para pagar tudo e ainda sobrar 10% de lucro
+  lucroDesejadoBp: 1000,
   custosFixos: [
     { nome: "Aluguel", valorCentavos: 50000, categoria: "Aluguel" },
     { nome: "Luz", valorCentavos: 15000, categoria: "Contas (luz, água, internet)" },

@@ -160,6 +160,14 @@ export type ConfigCustos = {
   freteGratisCentavos: number;
   /** custos fixos de todo mês (aluguel, luz...): viram despesas do mês no Financeiro com um toque */
   custosFixos: CustoFixo[];
+  /** precificação: preço sugerido = custo × markup + acréscimo (markup em centésimos: 400 = 4x; 0 = não sugere) */
+  markupPadraoCentesimos: number;
+  acrescimoSugeridoCentavos: number;
+  /** preço de atacado e de consignado = varejo − desconto (0 = não mostra) */
+  descontoAtacadoBp: number;
+  descontoConsignadoBp: number;
+  /** lucro líquido que a loja quer sobre as vendas; entra na meta de vendas do mês */
+  lucroDesejadoBp: number;
 };
 
 export type CustoFixo = { nome: string; valorCentavos: number; categoria: string };
@@ -177,6 +185,11 @@ export const CUSTOS_PADRAO: ConfigCustos = {
   comissaoSoForaDoSite: true,
   freteGratisCentavos: 0,
   custosFixos: [],
+  markupPadraoCentesimos: 0,
+  acrescimoSugeridoCentavos: 0,
+  descontoAtacadoBp: 0,
+  descontoConsignadoBp: 0,
+  lucroDesejadoBp: 1000,
 };
 
 /** fora da tabela "lojas" pelo mesmo motivo do pagamento: a loja vai para a vitrine */

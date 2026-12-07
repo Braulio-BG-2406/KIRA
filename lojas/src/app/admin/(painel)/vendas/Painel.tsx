@@ -8,6 +8,7 @@ import { dadosDoPainel, dataPrevistaDaMeta } from "@/lib/painel-vendas";
 import { NOMES_CANAL, NOMES_PAGAMENTO } from "@/lib/rotulos";
 import { formatarReais } from "@/lib/dinheiro";
 import { diaSP, formatarData, formatarDataHora, hojeSP, somarDias } from "@/lib/datas";
+import { LogoLoja } from "@/components/admin/LogoLoja";
 import { BarrasHorizontais, GraficoAcumulado, GraficoDiario, GraficoMetaRealizado, Sparkline, Termometro, reaisCurto } from "@/components/admin/GraficosVendas";
 
 export type Filtros = { de?: string; ate?: string; canal?: string; q?: string };
@@ -109,7 +110,7 @@ function Progresso({ pct, pctEquilibrio }: { pct: number; pctEquilibrio: number 
 }
 
 /** faixa escura com o título, os filtros e atalhos de período */
-export function PainelTopo({ loja, sp }: { loja: string; sp: Filtros }) {
+export function PainelTopo({ loja, sp }: { loja: { slug: string; nome: string; logoUrl: string | null }; sp: Filtros }) {
   const p = periodoDosFiltros(sp);
   const hoje = hojeSP();
   const menos = (n: number) => hojeSP(somarDias(diaSP(hoje), -n));
@@ -125,12 +126,13 @@ export function PainelTopo({ loja, sp }: { loja: string; sp: Filtros }) {
   return (
     <header className="mb-4 overflow-hidden rounded-xl bg-gradient-to-r from-stone-950 via-stone-900 to-stone-950 text-white shadow-md">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+        <LogoLoja loja={loja} tamanho={60} className="ring-2 ring-[#c9a54e]/70" />
         <div>
           <h1 className="text-2xl font-extrabold tracking-wide sm:text-3xl">
             GESTÃO DE <span style={{ color: DOURADO }}>VENDAS</span>
           </h1>
           <p className="text-xs text-stone-400">
-            <span className="font-medium text-stone-200">{loja}</span> · {p.rotulo} · atualizado {formatarDataHora(new Date())}
+            <span className="font-medium text-stone-200">{loja.nome}</span> · {p.rotulo} · atualizado {formatarDataHora(new Date())}
           </p>
         </div>
         <form className="ml-auto flex flex-wrap items-end gap-2 text-stone-900">

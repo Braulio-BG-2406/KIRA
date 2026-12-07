@@ -5,6 +5,7 @@ import { urlDaLoja } from "@/lib/dominios";
 import { acaoSair, acaoTrocarLoja } from "../acoes";
 import { Abas, BarraCelular, MenuLateral } from "./Menu";
 import { SeletorLoja } from "./SeletorLoja";
+import { LogoLoja } from "@/components/admin/LogoLoja";
 
 export const metadata = { title: "Painel", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -22,6 +23,8 @@ export default async function LayoutPainel({ children }: { children: React.React
     <div className="min-h-screen bg-stone-100 pb-20 lg:flex lg:pb-0">
       <aside className="border-b border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-56 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r print:hidden">
         <div className="flex items-center gap-3 px-4 py-3 lg:block lg:py-5">
+          <LogoLoja loja={loja} tamanho={56} className="hidden lg:mx-auto lg:mb-3 lg:block" />
+          <LogoLoja loja={loja} tamanho={36} className="lg:hidden" />
           <form action={acaoTrocarLoja} className="flex-1">
             <label className="sr-only" htmlFor="loja">Loja</label>
             <SeletorLoja lojas={lojas.map((l) => ({ slug: l.slug, nome: l.nome }))} atual={loja.slug} />

@@ -37,7 +37,7 @@ export default async function PainelDeVendas({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PainelTopo loja={loja.nome} sp={sp} />
+      <PainelTopo loja={loja} sp={sp} />
       <Painel lojaId={loja.id} sp={sp} meta={m} atualDre={atual} />
       <div className="mt-8" />
       <KpisVendas lojaId={loja.id} />

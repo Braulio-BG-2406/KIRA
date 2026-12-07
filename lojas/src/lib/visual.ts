@@ -96,3 +96,8 @@ const VISUAIS: Record<string, VisualLoja> = { infinite: INFINITE, "bg-imports": 
 export function visualDaLoja(slug: string): VisualLoja {
   return VISUAIS[slug] ?? {};
 }
+
+/** logo quadrado da loja para o painel: o ícone do app (feito para caber num quadrado) ou o logo enviado em Ajustes */
+export function logoDoPainel(loja: { slug: string; logoUrl: string | null }): string | null {
+  return visualDaLoja(loja.slug).app?.icone192 ?? loja.logoUrl ?? null;
+}

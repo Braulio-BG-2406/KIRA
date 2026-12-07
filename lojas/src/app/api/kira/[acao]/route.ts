@@ -17,6 +17,11 @@ import { CorpoInstagram, sincronizarInstagram } from "@/lib/instagram-site";
 import { CorpoProdutoKira, cadastrarProdutoDaKira } from "@/lib/cadastro-kira";
 import { ErroNegocio } from "@/lib/erros";
 import { salvarFotoDePassagem, tipoPelaAssinatura } from "@/lib/uploads";
+import { CorpoCustoProduto, CorpoDespesa, atualizarCustoPelaKira, lancarDespesaDaKira } from "@/lib/custos-kira";
+import { lancarCustosFixos, periodoDoMes, periodoLivre, relatorioDre } from "@/lib/dre";
+import { linhasDaDre } from "@/lib/dre-contas";
+import { formatarReais } from "@/lib/dinheiro";
+import type { Loja } from "@/db/schema";
 
 // API da Kira (n8n): leituras e o cadastro de produto. Valores em centavos.
 type Ctx = { params: Promise<{ acao: string }> };
@@ -127,7 +132,23 @@ export async function GET(req: Request, { params }: Ctx) {
     return Response.json({ clientes: lista.map((c) => ({ ...c, loja: lojas.find((l) => l.id === c.lojaId)?.slug })) });
   }
 
-  return Response.json({ erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "POST produtos", "POST manutencao"] }, { status: 404 });
+  if (acao === "dre") {
+    // ?mes=2026-12 (ou ?ano=2026&mes=12, ou ?de=2026-12-01&ate=2026-12-15); sem nada = mês atual
+    const ano = url.searchParams.get("ano");
+    const mesQ = url.searchParams.get("mes");
+    const de = url.searchParams.get("de");
+    const ate = url.searchParams.get("ate");
+    const mes = ano && mesQ ? `${ano}-${mesQ.padStart(2, "0")}` : mesQ;
+    if (mes && !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return Response.json({ erro: "mês inválido: use ?mes=2026-12 ou ?ano=2026&mes=12" }, { status: 400 });
+    const periodo = de || ate ? periodoLivre(de, ate) : periodoDoMes(mes);
+    if (lojas.length === 0) return Response.json({ erro: "loja não encontrada" }, { status: 404 });
+    return Response.json({ lojas: await Promise.all(lojas.map((l) => dreParaKira(l, periodo))) });
+  }
+
+  return Response.json(
+    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST manutencao"] },
+    { status: 404 },
+  );
 }
 
 export async function POST(req: Request, { params }: Ctx) {
@@ -136,7 +157,11 @@ export async function POST(req: Request, { params }: Ctx) {
   if (acao === "produtos") return cadastrarProduto(req);
   if (acao === "instagram") return receberInstagram(req);
   if (acao === "foto") return receberFoto(req);
-  if (acao !== "manutencao") return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST instagram", "POST foto", "POST manutencao"] }, { status: 404 });
+  if (acao === "custo-produto") return custoProduto(req);
+  if (acao === "despesa") return despesa(req);
+  if (acao === "custos-fixos") return custosFixos(req);
+  if (acao !== "manutencao")
+    return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST instagram", "POST foto", "POST manutencao"] }, { status: 404 });
   const pedidosCancelados = await cancelarPedidosVencidos();
   // pedidos novos de Mercado Livre e Shopee que algum aviso não trouxe + estoque em dia
   const marketplaces = await manutencaoDosCanais();
@@ -233,4 +258,145 @@ async function receberFoto(req: Request) {
     if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
     throw e;
   }
+}
+
+/** loja do ?loja= (obrigatória) e o corpo JSON (pequeno) */
+async function lojaECorpo(req: Request): Promise<{ loja: Loja; corpo: unknown } | Response> {
+  const slug = new URL(req.url).searchParams.get("loja");
+  if (!slug) return Response.json({ ok: false, erro: "informe a loja: ?loja=bg-imports" }, { status: 400 });
+  const loja = (await todasAsLojas()).find((l) => l.slug === slug);
+  if (!loja) return Response.json({ ok: false, erro: `loja "${slug}" não existe` }, { status: 404 });
+  const texto = await req.text();
+  if (texto.length > 16 * 1024) return Response.json({ ok: false, erro: "corpo grande demais" }, { status: 413 });
+  try {
+    return { loja, corpo: JSON.parse(texto || "{}") };
+  } catch {
+    return Response.json({ ok: false, erro: "O corpo precisa ser JSON." }, { status: 400 });
+  }
+}
+
+function erroDeCampos(e: { issues: { message: string; path: (string | number)[] }[] }) {
+  const i = e.issues[0];
+  return Response.json({ ok: false, erro: i?.message ?? "Confira os campos.", campo: i?.path.join(".") || undefined }, { status: 400 });
+}
+
+const reais = (c: number | null | undefined) => (c == null ? null : formatarReais(c));
+
+/** POST /api/kira/custo-produto?loja=<slug>: atualiza o custo de um produto (ou de uma variação) */
+async function custoProduto(req: Request) {
+  const r = await lojaECorpo(req);
+  if (r instanceof Response) return r;
+  const lido = CorpoCustoProduto.safeParse(r.corpo);
+  if (!lido.success) return erroDeCampos(lido.error);
+  try {
+    const res = await atualizarCustoPelaKira(r.loja, lido.data);
+    if (!res.ok) return Response.json(res, { status: res.opcoes && res.opcoes.length > 1 ? 409 : 404 });
+    return Response.json({
+      ...res,
+      loja: r.loja.slug,
+      variacoes: res.variacoes.map((v) => ({
+        ...v,
+        preco: reais(v.precoCentavos),
+        custoAnterior: reais(v.custoAnteriorCentavos),
+        custoNovo: reais(v.custoNovoCentavos),
+        markupTexto: v.markup != null ? `${v.markup.toLocaleString("pt-BR")}x` : null,
+        margemTexto: v.margemPct != null ? `${v.margemPct.toLocaleString("pt-BR")}%` : null,
+      })),
+    });
+  } catch (e) {
+    if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
+    throw e;
+  }
+}
+
+/** POST /api/kira/despesa?loja=<slug>: lança uma despesa no Financeiro (soma nos custos operacionais do mês) */
+async function despesa(req: Request) {
+  const r = await lojaECorpo(req);
+  if (r instanceof Response) return r;
+  const lido = CorpoDespesa.safeParse(r.corpo);
+  if (!lido.success) return erroDeCampos(lido.error);
+  try {
+    const d = await lancarDespesaDaKira(r.loja, lido.data);
+    return Response.json(
+      { ok: true, loja: r.loja.slug, ...d, valor: reais(d.valorCentavos), custosOperacionaisDoMes: reais(d.custosOperacionaisDoMesCentavos) },
+      { status: 201 },
+    );
+  } catch (e) {
+    if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
+    throw e;
+  }
+}
+
+/** números da DRE e do estoque, prontos para a Kira responder no Telegram */
+async function dreParaKira(l: Loja, periodo: ReturnType<typeof periodoDoMes>) {
+  const { atual: d, antes, anterior, estoque: e } = await relatorioDre(l.id, periodo);
+  const pctTxt = (v: number | null) => (v == null ? "—" : `${v.toLocaleString("pt-BR")}%`);
+  return {
+    loja: l.slug,
+    nome: l.nome,
+    periodo: { de: periodo.de, ate: periodo.ate, rotulo: periodo.rotulo },
+    periodoAnterior: { de: anterior.de, ate: anterior.ate, rotulo: anterior.rotulo },
+    dre: {
+      pedidos: d.pedidos,
+      ticketMedioCentavos: d.ticketMedioCentavos,
+      receitaBrutaCentavos: d.receitaBrutaCentavos,
+      descontosCentavos: d.descontosCentavos,
+      receitaLiquidaCentavos: d.receitaLiquidaCentavos,
+      cmvCentavos: d.cmvCentavos,
+      lucroBrutoCentavos: d.lucroBrutoCentavos,
+      custosVariaveisCentavos: d.custosVariaveis.totalCentavos,
+      margemContribuicaoCentavos: d.margemContribuicaoCentavos,
+      margemContribuicaoPct: d.margemContribuicaoPct,
+      custosOperacionaisCentavos: d.custosOperacionaisCentavos,
+      custosOperacionaisPorCategoria: d.custosOperacionais,
+      lucroLiquidoCentavos: d.lucroLiquidoCentavos,
+      lucroLiquidoPct: d.lucroLiquidoPct,
+      markupRealizado: d.markupRealizado,
+      pontoEquilibrioCentavos: d.pontoEquilibrioCentavos,
+    },
+    anterior: {
+      receitaLiquidaCentavos: antes.receitaLiquidaCentavos,
+      margemContribuicaoCentavos: antes.margemContribuicaoCentavos,
+      lucroLiquidoCentavos: antes.lucroLiquidoCentavos,
+    },
+    linhas: linhasDaDre(d, antes).map((x) => ({ rotulo: x.rotulo, atual: formatarReais(x.atual), anterior: formatarReais(x.anterior), pct: x.pctAtual ?? undefined })),
+    estoque: {
+      pecas: e.pecas,
+      valorCustoCentavos: e.valorCustoCentavos,
+      valorVendaCentavos: e.valorVendaCentavos,
+      markupMedio: e.markupMedio,
+      lucroPotencialCentavos: e.lucroPotencialCentavos,
+      produtosSemCusto: e.semCusto.map((v) => ({ produtoId: v.produtoId, produto: v.produto, variacao: v.variacao, sku: v.sku, estoque: v.estoque })),
+    },
+    avisos: [
+      ...(e.semCusto.length ? [`${e.semCusto.length} variação(ões) sem custo cadastrado: o lucro aparece maior do que é.`] : []),
+      ...(d.avisos.semCusto.length ? [`${d.avisos.semCusto.length} item(ns) vendido(s) sem custo: o CMV ficou menor.`] : []),
+      ...(d.avisos.custoAtualUsado.length ? [`${d.avisos.custoAtualUsado.length} item(ns) vendido(s) sem custo gravado no pedido: usado o custo de hoje.`] : []),
+    ],
+    resumoTexto: [
+      `${l.nome}, ${periodo.rotulo}`,
+      `Vendas: ${d.pedidos} pedido(s), receita líquida ${formatarReais(d.receitaLiquidaCentavos)}`,
+      `Margem de contribuição: ${formatarReais(d.margemContribuicaoCentavos)} (${pctTxt(d.margemContribuicaoPct)})`,
+      `Custos operacionais: ${formatarReais(d.custosOperacionaisCentavos)}`,
+      `Lucro líquido: ${formatarReais(d.lucroLiquidoCentavos)} (${pctTxt(d.lucroLiquidoPct)}); antes: ${formatarReais(antes.lucroLiquidoCentavos)}`,
+      `Estoque: ${formatarReais(e.valorCustoCentavos)} a custo, ${formatarReais(e.valorVendaCentavos)} a preço de venda`,
+    ].join("\n"),
+  };
+}
+
+/** POST /api/kira/custos-fixos?loja=<slug> { "mes": "2026-12" }: lança os custos fixos do mês (sem repetir) */
+async function custosFixos(req: Request) {
+  const r = await lojaECorpo(req);
+  if (r instanceof Response) return r;
+  const mes = (r.corpo as { mes?: unknown })?.mes ?? hojeSP().slice(0, 7);
+  if (typeof mes !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) return Response.json({ ok: false, erro: 'mês inválido: use "mes": "2026-12"' }, { status: 400 });
+  const res = await lancarCustosFixos(r.loja.id, mes);
+  return Response.json({
+    ok: true,
+    loja: r.loja.slug,
+    mes,
+    ...res,
+    total: reais(res.totalCentavos),
+    mensagem: res.lancados ? `${res.lancados} custo(s) fixo(s) lançado(s) como a pagar.` : "Os custos fixos deste mês já estavam lançados (ou a lista está vazia).",
+  });
 }

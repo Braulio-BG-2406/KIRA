@@ -2,9 +2,10 @@
 // Com --demo, também cadastra um catálogo de exemplo (só para testar).
 import { eq } from "drizzle-orm";
 import { db, fecharDb } from "../src/db";
-import { categorias, cupons, lojas, produtos, usuarios, variantes, movimentosEstoque, FRETE_PADRAO, type Loja } from "../src/db/schema";
+import { categorias, cupons, lojaCustos, lojas, produtos, usuarios, variantes, movimentosEstoque, FRETE_PADRAO, type Loja } from "../src/db/schema";
 import { gerarHashSenha } from "../src/lib/auth-hash";
 import { criarSlug } from "../src/lib/texto";
+import { CUSTOS_INFINITE } from "../src/lib/custos-infinite";
 
 const LOJAS = [
   {
@@ -119,6 +120,8 @@ async function garantirLoja({ categorias: cats, ...dados }: (typeof LOJAS)[numbe
   const frete = dados.slug === "infinite" ? { ...FRETE_PADRAO, entrega: { ...FRETE_PADRAO.entrega, gratisAcimaCentavos: 30000 } } : FRETE_PADRAO;
   const [nova] = await db.insert(lojas).values({ ...dados, frete }).returning();
   await db.insert(categorias).values(cats.map((nome, ordem) => ({ lojaId: nova.id, nome, slug: criarSlug(nome), ordem })));
+  // custos da planilha da Infinite (insumos por peça, comissão e custos fixos), para a DRE
+  if (nova.slug === "infinite") await db.insert(lojaCustos).values({ lojaId: nova.id, config: CUSTOS_INFINITE }).onConflictDoNothing();
   console.log(`Loja criada: ${nova.nome} (/loja/${nova.slug})`);
   return nova;
 }

@@ -2,7 +2,7 @@
 
 import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { categorias, compraItens, movimentosEstoque, pedidoItens, produtoImagens, produtos, variantes } from "@/db/schema";
+import { categorias, compraItens, custoHistorico, movimentosEstoque, pedidoItens, produtoImagens, produtos, variantes } from "@/db/schema";
 import { contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { ErroNegocio } from "@/lib/erros";
 import { lerReais } from "@/lib/dinheiro";
@@ -99,6 +99,16 @@ export async function acaoSalvarProduto(fd: FormData) {
         const atual = vid ? atuais.find((a) => a.id === vid) : undefined;
         if (atual) {
           await tx.update(variantes).set({ ...campos, estoque }).where(eq(variantes.id, atual.id));
+          if (campos.custoCentavos !== atual.custoCentavos) {
+            await tx.insert(custoHistorico).values({
+              lojaId: loja.id,
+              varianteId: atual.id,
+              custoAnteriorCentavos: atual.custoCentavos,
+              custoNovoCentavos: campos.custoCentavos,
+              origem: "painel",
+              nota: "Editado no cadastro",
+            });
+          }
           if (estoque !== atual.estoque) {
             await tx.insert(movimentosEstoque).values({
               lojaId: loja.id,

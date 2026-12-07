@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { pedidoHistorico, pedidos } from "@/db/schema";
 import { buscarLoja } from "@/lib/lojas";
-import { consultarPagamento } from "@/lib/mercadopago";
+import { consultarPagamento, taxaDoPagamento } from "@/lib/mercadopago";
 import { marcarComoPago } from "@/lib/pedidos";
 
 // Aviso do Mercado Pago. Nada do corpo é confiado: o pagamento é consultado na API do MP.
@@ -31,5 +31,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return new Response("ok");
   }
   await marcarComoPago(pedidoId, { mpPagamentoId: String(pagamento.id), nota: "Pagamento aprovado no Mercado Pago" });
+  // forma (cartão, Pix, boleto) e taxa de verdade, para a DRE
+  await db
+    .update(pedidos)
+    .set({ mpTipoPagamento: pagamento.payment_type_id ?? null, taxaPagamentoCentavos: taxaDoPagamento(pagamento) })
+    .where(eq(pedidos.id, pedidoId));
   return new Response("ok");
 }

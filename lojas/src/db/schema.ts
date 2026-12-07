@@ -137,6 +137,56 @@ export const lojaPagamentos = pgTable("loja_pagamentos", {
  * Códigos dos aplicativos da plataforma (Mercado Livre, Shopee) colocados pelo painel.
  * Valem para todas as lojas. Uma variável de mesmo nome no servidor vale mais.
  */
+/**
+ * Custos das vendas usados na DRE (taxas, imposto, embalagem, frete grátis).
+ * Percentuais em centésimos de ponto: 498 = 4,98%. Valores em centavos.
+ */
+export type ConfigCustos = {
+  taxaCartaoBp: number;
+  taxaPixMpBp: number;
+  taxaBoletoBp: number;
+  taxaPixDiretoBp: number;
+  taxaMarketplaceBp: number;
+  impostoBp: number;
+  embalagemCentavos: number;
+  /** sacola, etiqueta, cartão de garantia, brinde... por peça vendida */
+  insumosPorPecaCentavos: number;
+  /** comissão das vendedoras sobre a venda */
+  comissaoBp: number;
+  /** a comissão vale só para as vendas fora do site (WhatsApp, loja física, consignado...) */
+  comissaoSoForaDoSite: boolean;
+  /** quanto a loja paga, em média, por envio com frete grátis */
+  freteGratisCentavos: number;
+  /** custos fixos de todo mês (aluguel, luz...): viram despesas do mês no Financeiro com um toque */
+  custosFixos: CustoFixo[];
+};
+
+export type CustoFixo = { nome: string; valorCentavos: number; categoria: string };
+
+export const CUSTOS_PADRAO: ConfigCustos = {
+  taxaCartaoBp: 0,
+  taxaPixMpBp: 0,
+  taxaBoletoBp: 0,
+  taxaPixDiretoBp: 0,
+  taxaMarketplaceBp: 0,
+  impostoBp: 0,
+  embalagemCentavos: 0,
+  insumosPorPecaCentavos: 0,
+  comissaoBp: 0,
+  comissaoSoForaDoSite: true,
+  freteGratisCentavos: 0,
+  custosFixos: [],
+};
+
+/** fora da tabela "lojas" pelo mesmo motivo do pagamento: a loja vai para a vitrine */
+export const lojaCustos = pgTable("loja_custos", {
+  lojaId: integer("loja_id")
+    .primaryKey()
+    .references(() => lojas.id, { onDelete: "cascade" }),
+  config: jsonb("config").$type<ConfigCustos>().notNull().default(CUSTOS_PADRAO),
+  atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const segredosApp = pgTable("segredos_app", {
   chave: text("chave").primaryKey(),
   valor: text("valor").notNull(),
@@ -253,6 +303,10 @@ export const pedidos = pgTable(
     canalPedidoId: text("canal_pedido_id"),
     mpPreferenciaId: text("mp_preferencia_id"),
     mpPagamentoId: text("mp_pagamento_id"),
+    /** tipo do pagamento no Mercado Pago: credit_card, debit_card, bank_transfer (Pix), ticket (boleto)... */
+    mpTipoPagamento: text("mp_tipo_pagamento"),
+    /** taxa que o Mercado Pago cobrou de verdade (vem no aviso de pagamento); vazio = usa o % das Configurações */
+    taxaPagamentoCentavos: integer("taxa_pagamento_centavos"),
     pagoEm: timestamp("pago_em", { withTimezone: true }),
     criadoEm: criadoEm(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
@@ -284,6 +338,24 @@ export const pedidoHistorico = pgTable("pedido_historico", {
   nota: text("nota"),
   criadoEm: criadoEm(),
 });
+
+export type OrigemCusto = "kira" | "painel";
+
+/** histórico das mudanças de custo de cada variação */
+export const custoHistorico = pgTable(
+  "custo_historico",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    varianteId: integer("variante_id").notNull().references(() => variantes.id, { onDelete: "cascade" }),
+    custoAnteriorCentavos: integer("custo_anterior_centavos").notNull(),
+    custoNovoCentavos: integer("custo_novo_centavos").notNull(),
+    origem: text("origem").$type<OrigemCusto>().notNull(),
+    nota: text("nota"),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index("custo_historico_variante").on(t.varianteId, t.criadoEm)],
+);
 
 export type TipoMovimento = "entrada" | "saida" | "ajuste" | "venda" | "cancelamento" | "compra";
 

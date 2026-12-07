@@ -4,6 +4,7 @@ import { resumoDaLoja, pedidosRecentes } from "@/lib/consultas";
 import { cancelarPedidosVencidos } from "@/lib/pedidos";
 import { agendarSincronizacao } from "@/lib/canais/agendar";
 import { resumoDoMes } from "@/lib/financeiro";
+import { dreDoPeriodo, periodoDoMes } from "@/lib/dre";
 import { formatarReais } from "@/lib/dinheiro";
 import { formatarDataHora, hojeSP } from "@/lib/datas";
 import { NOMES_STATUS } from "@/lib/rotulos";
@@ -13,11 +14,13 @@ export default async function Inicio() {
   const { loja } = await contexto();
   // aproveita a visita para liberar o estoque dos pedidos que não foram pagos a tempo
   if ((await cancelarPedidosVencidos()) > 0) agendarSincronizacao();
-  const [r, fin, atencao] = await Promise.all([
+  const [r, fin, atencao, dre] = await Promise.all([
     resumoDaLoja(loja),
     resumoDoMes(loja.id, hojeSP().slice(0, 7)),
     pedidosRecentes(loja.id, ["aguardando_pagamento", "pago", "separacao"], 12),
+    dreDoPeriodo(loja.id, periodoDoMes()),
   ]);
+  const pctTxt = (v: number | null) => (v == null ? "" : ` (${v.toLocaleString("pt-BR")}%)`);
 
   return (
     <>
@@ -27,10 +30,16 @@ export default async function Inicio() {
         </Link>
       </Cabecalho>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Indicador rotulo="Vendas hoje" valor={formatarReais(r.hoje.totalCentavos)} detalhe={`${r.hoje.pedidos} pedido(s)`} />
         <Indicador rotulo="Vendas no mês" valor={formatarReais(r.mes.totalCentavos)} detalhe={`ticket médio ${formatarReais(r.ticketMedioMesCentavos)}`} />
         <Indicador rotulo="Lucro bruto no mês" valor={formatarReais(r.mes.lucroBrutoCentavos)} detalhe="vendas menos o custo das peças" />
+        <Link href="/admin/dre" className="block hover:opacity-80">
+          <Indicador rotulo="Margem de contribuição no mês" valor={formatarReais(dre.margemContribuicaoCentavos)} detalhe={`vendas menos peças, taxas e custos da venda${pctTxt(dre.margemContribuicaoPct)}`} />
+        </Link>
+        <Link href="/admin/dre" className="block hover:opacity-80">
+          <Indicador rotulo="Lucro líquido no mês" valor={formatarReais(dre.lucroLiquidoCentavos)} detalhe={`depois dos custos operacionais${pctTxt(dre.lucroLiquidoPct)}`} />
+        </Link>
         <Indicador rotulo="Para enviar" valor={String(r.aEnviar)} detalhe={r.aguardandoPagamento ? `+ ${r.aguardandoPagamento} aguardando pagamento` : "nenhum aguardando pagamento"} />
       </div>
       {fin.aPagar > 0 && (

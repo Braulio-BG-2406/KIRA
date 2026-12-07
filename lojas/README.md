@@ -33,6 +33,7 @@ O estoque é um só para o site, o Mercado Livre e a Shopee: vendeu em um canal,
 - Clientes: cadastro automático pela compra e histórico de pedidos
 - Compras e fornecedores: a entrada da mercadoria soma ao estoque, recalcula o custo médio (com o frete rateado) e lança a conta a pagar
 - Financeiro: contas a pagar e a receber por mês, atrasadas em vermelho. As vendas pagas entram sozinhas.
+- DRE do mês ([docs/dre.md](docs/dre.md)): estoque a custo e a venda, markup, margem de contribuição, custos operacionais por categoria, lucro líquido e ponto de equilíbrio, com comparação ao mês anterior e CSV. Taxas, imposto, embalagem, insumos por peça, comissão e custos fixos ficam em Configurações.
 - Cupons de desconto (% ou R$), com validade, mínimo e limite de usos
 - Relatórios por período (por dia, por canal, por forma de pagamento, produtos mais vendidos com margem) e exportação em CSV, que abre no Excel
 - Configurações: dados da loja, cores, logo, Pix, frete, equipe, troca de senha e criação de lojas novas
@@ -208,9 +209,13 @@ Defina `KIRA_API_TOKEN` no `.env` (um texto longo e aleatório) e, no n8n, use u
 | `GET /api/kira/divulgar?q=relogio` | produto com fotos (endereço público), link e legenda pronta para o Instagram; sem `q`, vêm os destaques |
 | `GET /api/kira/clientes?q=maria` | busca de clientes |
 | `POST /api/kira/produtos?loja=bg-imports` | cadastra um produto à venda com foto (ver abaixo) |
+| `GET /api/kira/dre?loja=infinite&mes=2026-12` | DRE do mês (receita, custo das peças, margem de contribuição, custos operacionais, lucro líquido, ponto de equilíbrio), estoque a custo e a venda, produtos sem custo e um resumo pronto para o Telegram |
+| `POST /api/kira/custo-produto?loja=bg-imports` | muda o custo de um produto (por id, SKU ou nome aproximado) e devolve markup e margem novos; se achar mais de um, devolve a lista sem mudar nada |
+| `POST /api/kira/despesa?loja=infinite` | lança uma despesa no Financeiro (soma nos custos operacionais do mês) |
+| `POST /api/kira/custos-fixos?loja=infinite` | lança os custos fixos do mês das Configurações, sem repetir |
 | `POST /api/kira/manutencao` | cancela pedidos vencidos, busca vendas do Mercado Livre e da Shopee que algum aviso não trouxe e acerta o estoque nos marketplaces. Rode a cada 15 minutos no n8n. |
 
-As leituras aceitam `?loja=infinite` ou `?loja=bg-imports`; sem esse parâmetro, trazem as duas. Os valores vêm em centavos. A API só lê e não altera nada, fora a manutenção e o cadastro de produto.
+As leituras aceitam `?loja=infinite` ou `?loja=bg-imports`; sem esse parâmetro, trazem as duas. Os valores vêm em centavos. A API não apaga nada; só altera na manutenção, no cadastro de produto e nos custos (custo do produto, despesas e custos fixos). Detalhes e exemplos da DRE e dos custos em [docs/dre.md](docs/dre.md).
 
 ### Cadastro de produto pela Kira
 

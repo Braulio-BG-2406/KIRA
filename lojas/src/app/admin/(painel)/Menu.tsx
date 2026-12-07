@@ -22,7 +22,7 @@ const SECOES: Secao[] = [
     abas: [["/admin/produtos", "Produtos"], ["/admin/estoque", "Estoque"], ["/admin/categorias", "Categorias"], ["/admin/videos", "Vídeos"], ["/admin/produtos/importar", "Importar"]],
   },
   { nome: "Compras", href: "/admin/compras", icone: "M3 4h2l2 12h11l2-8H6M9 20h.01M17 20h.01", abas: [["/admin/compras", "Compras"], ["/admin/fornecedores", "Fornecedores"]] },
-  { nome: "Financeiro", href: "/admin/financeiro", icone: "M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6", abas: [["/admin/financeiro", "Contas"], ["/admin/relatorios", "Relatórios"]] },
+  { nome: "Financeiro", href: "/admin/financeiro", icone: "M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-6", abas: [["/admin/financeiro", "Contas"], ["/admin/dre", "DRE"], ["/admin/relatorios", "Relatórios"]] },
   { nome: "Canais", href: "/admin/canais", icone: "M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16Z", abas: [] },
   { nome: "Ajustes", href: "/admin/configuracoes", icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3 2-1-2-4-2 1-2-1V5h-4l-.5 2-2 1-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 1 .5 2h4V19l2-1 2 1 2-4-2-1v-2Z", abas: [] },
 ];

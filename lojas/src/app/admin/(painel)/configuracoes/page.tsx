@@ -3,7 +3,8 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { categorias, usuarios, type PainelVitrine } from "@/db/schema";
 import { contexto } from "@/lib/painel";
-import { reaisParaCampo } from "@/lib/dinheiro";
+import { percentualParaCampo, reaisParaCampo } from "@/lib/dinheiro";
+import { custosDaLoja } from "@/lib/dre";
 import { configMercadoPago, variavelMercadoPago } from "@/lib/mercadopago";
 import { urlDaLoja } from "@/lib/dominios";
 import { Aviso, Cabecalho, Cartao } from "@/components/admin/ui";
@@ -13,14 +14,15 @@ import { bandeiras } from "@/components/loja/SelosConfianca";
 import { CHAVES_ICONE, iconesDaLoja, varsDosIcones } from "@/lib/icones";
 import { fotosDaVitrine } from "@/lib/vitrine-fotos";
 import { visualDaLoja } from "@/lib/visual";
-import { acaoFotosVitrine, acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
+import { acaoFotosVitrine, acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarCustos, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ ok?: string; erro?: string }> }) {
   const { loja } = await contexto();
-  const [sp, equipe, mp] = await Promise.all([
+  const [sp, equipe, mp, custos] = await Promise.all([
     searchParams,
     db.select({ email: usuarios.email, nome: usuarios.nome }).from(usuarios).orderBy(asc(usuarios.id)),
     configMercadoPago(loja),
+    custosDaLoja(loja.id),
   ]);
   const cats = await db.select({ nome: categorias.nome, slug: categorias.slug }).from(categorias).where(eq(categorias.lojaId, loja.id)).orderBy(asc(categorias.ordem));
   const fotos = fotosDaVitrine(loja.vitrine);
@@ -35,6 +37,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
       <Cabecalho titulo="Configurações" />
       <Aviso ok={sp.ok} erro={sp.erro} />
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
         <form action={acaoSalvarLoja} className="space-y-6">
           <Cartao titulo="Loja">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -100,7 +103,34 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </Cartao>
           <div className="flex justify-end"><Enviar>Salvar configurações</Enviar></div>
         </form>
-
+          <form action={acaoSalvarCustos} id="custos" className="scroll-mt-6">
+            <Cartao titulo="Custos das vendas (para a DRE)">
+              <p className="mb-3 text-xs text-stone-500">
+                Deixe em branco o que não usa. A taxa do Mercado Pago de cada forma (cartão, Pix, boleto) aparece na sua conta do Mercado Pago, na parte de custos e tarifas. Quando o
+                Mercado Pago informa a taxa de um pagamento, a DRE usa a taxa de verdade e não o percentual daqui.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label><span className="rotulo">Taxa cartão (%)</span><input name="taxaCartao" inputMode="decimal" defaultValue={percentualParaCampo(custos.taxaCartaoBp)} placeholder="ex.: 4,98" className="campo" /></label>
+                <label><span className="rotulo">Taxa Pix Mercado Pago (%)</span><input name="taxaPixMp" inputMode="decimal" defaultValue={percentualParaCampo(custos.taxaPixMpBp)} placeholder="ex.: 0,99" className="campo" /></label>
+                <label><span className="rotulo">Taxa boleto (%)</span><input name="taxaBoleto" inputMode="decimal" defaultValue={percentualParaCampo(custos.taxaBoletoBp)} className="campo" /></label>
+                <label><span className="rotulo">Taxa Pix direto (%)</span><input name="taxaPixDireto" inputMode="decimal" defaultValue={percentualParaCampo(custos.taxaPixDiretoBp)} placeholder="normalmente 0" className="campo" /></label>
+                <label><span className="rotulo">Comissão marketplace (%)</span><input name="taxaMarketplace" inputMode="decimal" defaultValue={percentualParaCampo(custos.taxaMarketplaceBp)} className="campo" /></label>
+                <label><span className="rotulo">Imposto sobre a venda (%)</span><input name="imposto" inputMode="decimal" defaultValue={percentualParaCampo(custos.impostoBp)} placeholder="ex.: 4" className="campo" /></label>
+                <label><span className="rotulo">Embalagem por pedido (R$)</span><input name="embalagem" inputMode="decimal" defaultValue={reaisParaCampo(custos.embalagemCentavos)} className="campo" /></label>
+                <label><span className="rotulo">Insumos por peça (R$)</span><input name="insumos" inputMode="decimal" defaultValue={reaisParaCampo(custos.insumosPorPecaCentavos)} placeholder="sacola, etiqueta, brinde" className="campo" /></label>
+                <label><span className="rotulo">Envio com frete grátis (R$)</span><input name="freteGratis" inputMode="decimal" defaultValue={reaisParaCampo(custos.freteGratisCentavos)} className="campo" /></label>
+                <label><span className="rotulo">Comissão das vendedoras (%)</span><input name="comissao" inputMode="decimal" defaultValue={percentualParaCampo(custos.comissaoBp)} className="campo" /></label>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm sm:col-span-2"><input type="checkbox" name="comissaoSoForaDoSite" defaultChecked={custos.comissaoSoForaDoSite} /> Comissão só nas vendas fora do site (WhatsApp, loja física, consignado)</label>
+              </div>
+              <label className="mt-4 block">
+                <span className="rotulo">Custos fixos de todo mês (um por linha: Nome = valor ; categoria)</span>
+                <textarea name="custosFixos" rows={8} defaultValue={custos.custosFixos.map((f) => `${f.nome} = ${reaisParaCampo(f.valorCentavos)} ; ${f.categoria}`).join("\n")} placeholder={"Aluguel = 500,00\nLuz = 150,00 ; Contas (luz, água, internet)"} className="campo font-mono text-xs" />
+              </label>
+              <p className="mt-1 text-xs text-stone-500">Na DRE aparece um botão para lançar estes custos no Financeiro (a pagar), uma vez por mês, sem repetir.</p>
+              <div className="mt-4 flex justify-end"><Enviar>Salvar custos</Enviar></div>
+            </Cartao>
+          </form>
+        </div>
         <div className="space-y-6">
           <Cartao titulo="Mercado Pago">
             {mp ? (

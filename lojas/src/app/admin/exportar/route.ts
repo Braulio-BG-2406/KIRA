@@ -1,6 +1,8 @@
 import { usuarioAtual } from "@/lib/auth";
 import { lojaDoPainel } from "@/lib/lojas";
 import { gerarCsv } from "@/lib/csv";
+import { periodoLivre, relatorioDre } from "@/lib/dre";
+import { linhasDaDre } from "@/lib/dre-contas";
 import { lerPeriodo, linhasEstoqueCsv, linhasItensCsv, linhasPedidosCsv } from "@/lib/relatorios";
 import { formatarDataHora } from "@/lib/datas";
 import { NOMES_CANAL, NOMES_PAGAMENTO, NOMES_STATUS } from "@/lib/rotulos";
@@ -14,7 +16,30 @@ export async function GET(req: Request) {
   const periodo = lerPeriodo(url.searchParams.get("de") ?? undefined, url.searchParams.get("ate") ?? undefined);
   const tipo = url.searchParams.get("tipo");
   let linhas: (string | number | null)[][];
-  if (tipo === "itens") {
+  if (tipo === "dre") {
+    const p = periodoLivre(url.searchParams.get("de"), url.searchParams.get("ate"));
+    const { atual, antes, anterior, estoque: e } = await relatorioDre(loja.id, p);
+    const pc = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
+    linhas = [
+      [`DRE ${loja.nome}`, p.rotulo, anterior.rotulo, "% receita (período)"],
+      ...linhasDaDre(atual, antes).map((l) => [l.rotulo, r(l.atual), r(l.anterior), pc(l.pctAtual)]),
+      [],
+      ["Pedidos", atual.pedidos, antes.pedidos, ""],
+      ["Markup realizado", pc(atual.markupRealizado), pc(antes.markupRealizado), ""],
+      ["Ponto de equilíbrio", r(atual.pontoEquilibrioCentavos), r(antes.pontoEquilibrioCentavos), ""],
+      [],
+      ["Estoque agora", "", "", ""],
+      ["Valor a custo", r(e.valorCustoCentavos), "", ""],
+      ["Valor a preço de venda", r(e.valorVendaCentavos), "", ""],
+      ["Markup médio", pc(e.markupMedio), "", ""],
+      ["Lucro potencial", r(e.lucroPotencialCentavos), "", ""],
+      ["Variações sem custo", e.semCusto.length, "", ""],
+      ...e.semCusto.map((v) => [`  ${v.produto}${v.variacao !== "Padrão" ? ` · ${v.variacao}` : ""}`, `${v.estoque} un.`, "", ""]),
+    ];
+    return new Response(gerarCsv(linhas), {
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${loja.slug}-dre-${p.de}_a_${p.ate}.csv"` },
+    });
+  } else if (tipo === "itens") {
     const dados = await linhasItensCsv(loja.id, periodo);
     linhas = [
       ["pedido", "data", "status", "produto", "variacao", "sku", "quantidade", "preco_unit", "custo_unit", "total"],

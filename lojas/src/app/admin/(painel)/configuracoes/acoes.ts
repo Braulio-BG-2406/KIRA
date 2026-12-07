@@ -3,12 +3,14 @@
 import { cookies } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { categorias, lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type ConfigFrete, type ConfigIcones, type ConfigVitrine, type PainelVitrine } from "@/db/schema";
+import { categorias, lojaPagamentos, lojas, usuarios, FRETE_PADRAO, type CustoFixo, type ConfigFrete, type ConfigIcones, type ConfigVitrine, type PainelVitrine } from "@/db/schema";
 import { conferirTokenMercadoPago, tokenMercadoPagoValido } from "@/lib/mercadopago";
 import { centavos, contexto, executar, inteiro, marcado, texto, textoOuNulo } from "@/lib/painel";
 import { conferirSenha, gerarHashSenha } from "@/lib/auth-hash";
 import { ErroNegocio } from "@/lib/erros";
-import { lerReais } from "@/lib/dinheiro";
+import { lerPercentual, lerReais } from "@/lib/dinheiro";
+import { salvarCustos } from "@/lib/dre";
+import { categoriaDaDespesa } from "@/lib/categorias-financeiro";
 import { UFS } from "@/lib/frete";
 import { corValida, criarSlug, soDigitos } from "@/lib/texto";
 import { apagarImagem, salvarImagem } from "@/lib/uploads";
@@ -217,4 +219,50 @@ export async function acaoMercadoPago(fd: FormData) {
       .onConflictDoUpdate({ target: lojaPagamentos.lojaId, set: { mercadopagoToken: token, atualizadoEm: new Date() } });
     return { ok: `Mercado Pago ligado (conta ${conferido.conta}). O cartão já aparece no checkout.` };
   });
+}
+
+/** taxas, imposto, embalagem, comissão e custos fixos usados na DRE */
+export async function acaoSalvarCustos(fd: FormData) {
+  const { loja } = await contexto();
+  await executar(`${VOLTAR}#custos`, async () => {
+    const pctCampo = (nome: string, rotulo: string) => {
+      const t = texto(fd, nome);
+      if (!t) return 0;
+      const v = lerPercentual(t);
+      if (v == null) throw new ErroNegocio(`${rotulo}: use um percentual de 0 a 100, como 4,98.`);
+      return v;
+    };
+    const reaisCampo = (nome: string, rotulo: string) => {
+      const t = texto(fd, nome);
+      if (!t) return 0;
+      const v = lerReais(t);
+      if (v == null || v < 0) throw new ErroNegocio(`${rotulo}: valor inválido.`);
+      return v;
+    };
+    const custosFixos: CustoFixo[] = [];
+    for (const linha of texto(fd, "custosFixos").split(/\n/)) {
+      if (!linha.trim()) continue;
+      const [nomeValor, cat] = linha.split(";");
+      const i = nomeValor.lastIndexOf("=");
+      const nome = (i > 0 ? nomeValor.slice(0, i) : "").trim();
+      const valor = lerReais(i > 0 ? nomeValor.slice(i + 1) : "");
+      if (!nome || valor == null || valor <= 0) throw new ErroNegocio(`Custos fixos: não entendi "${linha.trim()}". Use: Aluguel = 500,00`);
+      custosFixos.push({ nome: nome.slice(0, 80), valorCentavos: valor, categoria: categoriaDaDespesa(cat?.trim() || nome) });
+    }
+    if (custosFixos.length > 60) throw new ErroNegocio("No máximo 60 custos fixos.");
+    await salvarCustos(loja.id, {
+      taxaCartaoBp: pctCampo("taxaCartao", "Taxa do cartão"),
+      taxaPixMpBp: pctCampo("taxaPixMp", "Taxa do Pix no Mercado Pago"),
+      taxaBoletoBp: pctCampo("taxaBoleto", "Taxa do boleto"),
+      taxaPixDiretoBp: pctCampo("taxaPixDireto", "Taxa do Pix direto"),
+      taxaMarketplaceBp: pctCampo("taxaMarketplace", "Comissão do marketplace"),
+      impostoBp: pctCampo("imposto", "Imposto"),
+      comissaoBp: pctCampo("comissao", "Comissão"),
+      comissaoSoForaDoSite: marcado(fd, "comissaoSoForaDoSite"),
+      embalagemCentavos: reaisCampo("embalagem", "Embalagem"),
+      insumosPorPecaCentavos: reaisCampo("insumos", "Insumos por peça"),
+      freteGratisCentavos: reaisCampo("freteGratis", "Frete grátis"),
+      custosFixos,
+    });
+  }, "Custos salvos. A DRE já usa os valores novos.");
 }

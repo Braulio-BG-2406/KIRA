@@ -87,7 +87,22 @@ export async function criarPreferencia(p: {
   return { id: dados.id, link: dados.init_point };
 }
 
-export type PagamentoMP = { id: number; status: string; external_reference: string | null; transaction_amount: number };
+export type PagamentoMP = {
+  id: number;
+  status: string;
+  external_reference: string | null;
+  transaction_amount: number;
+  /** credit_card, debit_card, bank_transfer (Pix), ticket (boleto), account_money... */
+  payment_type_id?: string | null;
+  fee_details?: { type?: string; amount?: number; fee_payer?: string }[] | null;
+};
+
+/** taxa paga pela loja (fee_payer "collector") em centavos; null se o Mercado Pago não informou */
+export function taxaDoPagamento(p: PagamentoMP): number | null {
+  if (!Array.isArray(p.fee_details) || p.fee_details.length === 0) return null;
+  const total = p.fee_details.filter((f) => !f.fee_payer || f.fee_payer === "collector").reduce((s, f) => s + (Number(f.amount) || 0), 0);
+  return Math.round(total * 100);
+}
 
 export async function consultarPagamento(loja: LojaRef, id: string): Promise<PagamentoMP | null> {
   const token = await tokenMercadoPago(loja);

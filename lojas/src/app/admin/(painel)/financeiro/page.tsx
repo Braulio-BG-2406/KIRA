@@ -8,11 +8,8 @@ import { formatarReais } from "@/lib/dinheiro";
 import { formatarData, hojeSP } from "@/lib/datas";
 import { Aviso, Cabecalho, Cartao, Etiqueta, Indicador, Tabela, Vazio } from "@/components/admin/ui";
 import { Confirmar, Enviar } from "@/components/admin/Botoes";
+import { CATEGORIAS_FINANCEIRO as CATEGORIAS } from "@/lib/categorias-financeiro";
 
-const CATEGORIAS = {
-  receita: ["Vendas", "Outras receitas"],
-  despesa: ["Compra de mercadoria", "Embalagens", "Frete e correios", "Marketing e anúncios", "Taxas e tarifas", "Aluguel", "Contas (luz, água, internet)", "Salários e comissões", "Impostos", "Sistemas e assinaturas", "Outras despesas"],
-};
 
 function mesValido(m: string | undefined) {
   return m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : hojeSP().slice(0, 7);

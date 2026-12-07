@@ -11,6 +11,19 @@ import { NOMES_STATUS } from "@/lib/rotulos";
 import { ErroNegocio } from "@/lib/erros";
 import { Aviso, Cabecalho, Cartao, Etiqueta, Vazio } from "@/components/admin/ui";
 import { Enviar } from "@/components/admin/Botoes";
+import { SenhaProvisoria } from "@/components/admin/SenhaProvisoria";
+import { emailLivreParaConta, gerarSenhaProvisoria } from "@/lib/conta-cliente";
+
+async function acaoSenhaProvisoria(_antes: { senha?: string; erro?: string }, fd: FormData) {
+  "use server";
+  const { loja } = await contexto();
+  try {
+    return { senha: await gerarSenhaProvisoria(loja.id, inteiro(fd, "id")) };
+  } catch (e) {
+    if (e instanceof ErroNegocio) return { erro: e.message };
+    throw e;
+  }
+}
 
 async function acaoSalvarCliente(fd: FormData) {
   "use server";
@@ -19,11 +32,13 @@ async function acaoSalvarCliente(fd: FormData) {
   await executar(`/admin/clientes/${id}`, async () => {
     const nome = textoOuNulo(fd, "nome");
     if (!nome) throw new ErroNegocio("Informe o nome.");
+    const email = textoOuNulo(fd, "email")?.toLowerCase() ?? null;
+    if (!(await emailLivreParaConta(loja.id, id, email))) throw new ErroNegocio("Já existe uma conta no site com este e-mail.");
     await db
       .update(clientes)
       .set({
         nome,
-        email: textoOuNulo(fd, "email")?.toLowerCase() ?? null,
+        email,
         telefone: soDigitos(textoOuNulo(fd, "telefone")) || null,
         documento: soDigitos(textoOuNulo(fd, "documento")) || null,
         observacoes: textoOuNulo(fd, "observacoes"),
@@ -82,6 +97,20 @@ export default async function Cliente({ params, searchParams }: { params: Promis
             <label className="block"><span className="rotulo">Observações</span><textarea name="observacoes" rows={3} defaultValue={c.observacoes ?? ""} className="campo" /></label>
             <Enviar>Salvar</Enviar>
           </form>
+          <div className="mt-6 space-y-2 border-t border-stone-100 pt-4 text-sm">
+            {c.senhaHash ? (
+              <>
+                <p>
+                  <strong>Tem conta no site</strong> desde {c.contaCriadaEm ? formatarDataHora(c.contaCriadaEm) : "—"}
+                  {c.aceitePrivacidadeEm && <span className="block text-xs text-stone-500">Aceitou a política de privacidade em {formatarDataHora(c.aceitePrivacidadeEm)}.</span>}
+                </p>
+                <p className="text-xs text-stone-500">Esqueceu a senha? Gere uma provisória e mande pelo WhatsApp.</p>
+                <SenhaProvisoria acao={acaoSenhaProvisoria} clienteId={c.id} />
+              </>
+            ) : (
+              <p className="text-xs text-stone-500">Sem conta no site (compra sem cadastro).</p>
+            )}
+          </div>
         </Cartao>
       </div>
     </>

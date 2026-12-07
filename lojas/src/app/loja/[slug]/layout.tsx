@@ -115,7 +115,13 @@ export default async function LayoutLoja({ children, params }: Props) {
             <form action={`${base}/busca`} className="ml-auto hidden max-w-xs flex-1 sm:block">
               <input name="q" placeholder="Buscar produtos" className="campo text-stone-900" aria-label="Buscar produtos" />
             </form>
-            <div className="ml-auto sm:ml-0">
+            <div className="ml-auto flex items-center gap-3 sm:ml-0">
+              <Link href={`${base}/conta`} aria-label="Minha conta" title="Minha conta" className={moderno ? "text-white hover:text-destaque" : "text-stone-700 hover:text-marca"}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                  <circle cx="12" cy="8.5" r="3.8" />
+                  <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+                </svg>
+              </Link>
               <IconeCarrinho slug={slug} base={base} />
             </div>
           </div>
@@ -192,6 +198,9 @@ export default async function LayoutLoja({ children, params }: Props) {
               <p className="font-medium text-white">Seu pedido</p>
               <Link className="block hover:text-white" href={`${base}/pedido`}>
                 Acompanhar pedido
+              </Link>
+              <Link className="block hover:text-white" href={`${base}/conta`}>
+                Minha conta
               </Link>
             </div>
           </div>

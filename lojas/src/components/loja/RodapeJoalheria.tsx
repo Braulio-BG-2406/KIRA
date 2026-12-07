@@ -54,6 +54,9 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
             <Link href={`${base}/pedido`} className={link}>
               Acompanhar pedido
             </Link>
+            <Link href={`${base}/conta`} className={link}>
+              Minha conta
+            </Link>
           </div>
           <div>
             <p className={titulo}>Atendimento</p>

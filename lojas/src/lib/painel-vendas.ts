@@ -37,7 +37,7 @@ export async function dadosDoPainel(lojaId: number, p: PeriodoDre, canal: CanalV
   const hoje = hojeSP();
   const doCanal = canal ? eq(pedidos.canal, canal) : undefined;
 
-  const [[realizado], [pecas], mensal, diario, porCanal, produtos, [clientesP], [cadastrados], abertos, aEnviar, [cancelados], [vendasHoje]] = await Promise.all([
+  const [[realizado], [pecas], mensal, diario, porCanal, porForma, produtos, [clientesP], [cadastrados], abertos, aEnviar, [cancelados], [vendasHoje]] = await Promise.all([
     db.select({ valor: soma, pedidos: conta }).from(pedidos).where(vendidos(lojaId, p.inicio, p.fim, canal)),
     db
       .select({ q: sql<number>`coalesce(sum(${pedidoItens.quantidade}), 0)::int` })
@@ -47,6 +47,7 @@ export async function dadosDoPainel(lojaId: number, p: PeriodoDre, canal: CanalV
     db.select({ chave: mesSql, valor: soma, pedidos: conta }).from(pedidos).where(vendidos(lojaId, inicio12, fim12, canal)).groupBy(mesSql),
     db.select({ chave: diaSql, valor: soma, pedidos: conta }).from(pedidos).where(vendidos(lojaId, p.inicio, p.fim, canal)).groupBy(diaSql),
     db.select({ canal: pedidos.canal, valor: soma, pedidos: conta }).from(pedidos).where(vendidos(lojaId, p.inicio, p.fim, null)).groupBy(pedidos.canal),
+    db.select({ forma: pedidos.formaPagamento, valor: soma, pedidos: conta }).from(pedidos).where(vendidos(lojaId, p.inicio, p.fim, canal)).groupBy(pedidos.formaPagamento),
     db
       .select({
         produto: pedidoItens.produtoNome,
@@ -109,6 +110,7 @@ export async function dadosDoPainel(lojaId: number, p: PeriodoDre, canal: CanalV
     meses,
     dias,
     porCanal: porCanal.map((c) => ({ canal: c.canal, valorCentavos: c.valor, pedidos: c.pedidos })).sort((a, b) => b.valorCentavos - a.valorCentavos),
+    porForma: porForma.map((f) => ({ forma: f.forma, valorCentavos: f.valor, pedidos: f.pedidos })).sort((a, b) => b.valorCentavos - a.valorCentavos),
     produtos: produtos.map((x) => ({ produto: x.produto, valorCentavos: x.valor, quantidade: x.quantidade })),
     clientes: { compraram: clientesP?.compraram ?? 0, novos: clientesP?.novos ?? 0, recorrentes: (clientesP?.compraram ?? 0) - (clientesP?.novos ?? 0), cadastrados: cadastrados.n },
     operacao: {

@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 // Todos os valores em dinheiro são inteiros em centavos.
 
@@ -40,7 +41,7 @@ export type Endereco = {
   uf: string;
 };
 
-export type ChaveIcone = "whatsapp" | "instagram" | "busca" | "sacola" | "menu" | "qualidade" | "entrega" | "pagamento" | "troca" | "seguro";
+export type ChaveIcone = "whatsapp" | "instagram" | "busca" | "sacola" | "conta" | "menu" | "qualidade" | "entrega" | "pagamento" | "troca" | "seguro";
 /** fotos da página inicial escolhidas no painel (tema escuro); vazias = as fixas do código */
 export type PainelVitrine = { titulo: string; frase: string; imagem: string; categoria: string };
 export type ConfigVitrine = { abertura?: string; paineis?: PainelVitrine[]; destaque?: PainelVitrine | null };
@@ -217,9 +218,21 @@ export const clientes = pgTable(
     documento: text("documento"),
     endereco: jsonb("endereco").$type<Endereco>(),
     observacoes: text("observacoes"),
+    /** conta no site: só quem se cadastrou tem senha (hash scrypt, nunca a senha) */
+    senhaHash: text("senha_hash"),
+    contaCriadaEm: timestamp("conta_criada_em", { withTimezone: true }),
+    /** quando aceitou a política de privacidade (LGPD) */
+    aceitePrivacidadeEm: timestamp("aceite_privacidade_em", { withTimezone: true }),
+    /** endereços guardados na conta (o mais usado primeiro) */
+    enderecos: jsonb("enderecos").$type<Endereco[]>().notNull().default([]),
     criadoEm: criadoEm(),
   },
-  (t) => [index("clientes_loja").on(t.lojaId)],
+  (t) => [
+    index("clientes_loja").on(t.lojaId),
+    index("clientes_loja_email").on(t.lojaId, t.email),
+    // uma conta por e-mail em cada loja (clientes sem conta podem repetir, como antes)
+    uniqueIndex("clientes_conta_email").on(t.lojaId, t.email).where(sql`${t.senhaHash} is not null`),
+  ],
 );
 
 export type StatusPedido = "aguardando_pagamento" | "pago" | "separacao" | "enviado" | "entregue" | "cancelado";
@@ -467,6 +480,19 @@ export const sessoes = pgTable("sessoes", {
   usuarioId: integer("usuario_id").notNull().references(() => usuarios.id, { onDelete: "cascade" }),
   expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
 });
+
+/** sessões dos clientes da vitrine (separadas das do painel) */
+export const sessoesClientes = pgTable(
+  "sessoes_clientes",
+  {
+    /** sha256 do token do cookie */
+    id: text("id").primaryKey(),
+    clienteId: integer("cliente_id").notNull().references(() => clientes.id, { onDelete: "cascade" }),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("sessoes_clientes_cliente").on(t.clienteId)],
+);
 
 export type Loja = typeof lojas.$inferSelect;
 export type Produto = typeof produtos.$inferSelect;

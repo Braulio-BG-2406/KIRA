@@ -68,6 +68,9 @@ export function RodapeRelojoaria({
             <Link href={`${base}/pedido`} className={link}>
               Acompanhar pedido
             </Link>
+            <Link href={`${base}/conta`} className={link}>
+              Minha conta
+            </Link>
             <Link href={`${base}/carrinho`} className={link}>
               Sacola
             </Link>

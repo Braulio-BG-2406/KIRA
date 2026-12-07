@@ -28,6 +28,12 @@ const DESENHOS: Record<ChaveIcone, React.ReactNode> = {
       <path d="M9 8a3 3 0 0 1 6 0" />
     </>
   ),
+  conta: (
+    <>
+      <circle cx="12" cy="8.5" r="3.8" />
+      <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   qualidade: <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3Zm-3 9 2 2 4-4" />,
   entrega: <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />,

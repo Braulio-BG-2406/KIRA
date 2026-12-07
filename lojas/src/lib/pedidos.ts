@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import {
   clientes,
@@ -22,6 +22,7 @@ import { aplicarCupom } from "./cupom";
 import { opcoesDeFrete } from "./frete";
 import { hojeSP } from "./datas";
 import { soDigitos } from "./texto";
+import { juntarEndereco, normalizarEmail, provaQueEhAMesmaPessoa } from "./conta-regras";
 import { ErroNegocio } from "./erros";
 import { NOMES_CANAL, NOMES_STATUS } from "./rotulos";
 
@@ -32,6 +33,8 @@ const ETAPAS: StatusPedido[] = ["aguardando_pagamento", "pago", "separacao", "en
 export type NovoPedido = {
   lojaId: number;
   cliente: { nome: string; email?: string | null; telefone?: string | null; documento?: string | null };
+  /** conta do cliente logado na vitrine */
+  contaClienteId?: number | null;
   /** preço só pode ser trocado em venda feita pelo painel */
   itens: { varianteId: number; quantidade: number; precoUnitCentavos?: number }[];
   entrega: Entrega;
@@ -55,21 +58,59 @@ function gerarCodigo(): string {
   return Array.from(bytes, (b) => letras[b % letras.length]).join("");
 }
 
-async function acharOuCriarCliente(tx: Tx, lojaId: number, c: NovoPedido["cliente"], entrega: Entrega) {
-  const email = c.email?.trim().toLowerCase() || null;
+async function acharOuCriarCliente(tx: Tx, lojaId: number, c: NovoPedido["cliente"], entrega: Entrega, contaId?: number | null) {
+  const email = normalizarEmail(c.email) || null;
   const telefone = soDigitos(c.telefone) || null;
   const documento = soDigitos(c.documento) || null;
-  let existente = null;
+
+  // cliente logado: o pedido vai para a conta, que guarda o endereço usado
+  if (contaId) {
+    const [conta] = await tx
+      .select()
+      .from(clientes)
+      .where(and(eq(clientes.id, contaId), eq(clientes.lojaId, lojaId), isNotNull(clientes.senhaHash)));
+    if (conta) {
+      await tx
+        .update(clientes)
+        .set({
+          nome: c.nome.trim(),
+          ...(telefone ? { telefone } : {}),
+          ...(documento ? { documento } : {}),
+          ...(entrega.endereco ? { endereco: entrega.endereco, enderecos: juntarEndereco(conta.enderecos, entrega.endereco) } : {}),
+        })
+        .where(eq(clientes.id, conta.id));
+      return conta.id;
+    }
+  }
+
+  let existente: typeof clientes.$inferSelect | undefined;
   if (email) {
-    [existente] = await tx.select().from(clientes).where(and(eq(clientes.lojaId, lojaId), eq(clientes.email, email))).limit(1);
+    // mesmo e-mail só junta no mesmo cadastro se o telefone ou o CPF baterem: assim ninguém troca o telefone
+    // do cadastro de outra pessoa só sabendo o e-mail dela (e depois cria uma conta para ver os pedidos dela)
+    const doEmail = await tx
+      .select()
+      .from(clientes)
+      .where(and(eq(clientes.lojaId, lojaId), sql`lower(${clientes.email}) = ${email}`))
+      .orderBy(sql`${clientes.senhaHash} is null`, desc(clientes.id));
+    existente = doEmail.find((x) => provaQueEhAMesmaPessoa(x, { telefone, documento }));
   }
   if (!existente && telefone) {
+    // venda sem e-mail (balcão, WhatsApp): acha pelo telefone, mas nunca uma conta nem um cadastro com outro e-mail
     [existente] = await tx
       .select()
       .from(clientes)
-      .where(and(eq(clientes.lojaId, lojaId), eq(clientes.telefone, telefone)))
+      .where(
+        and(
+          eq(clientes.lojaId, lojaId),
+          eq(clientes.telefone, telefone),
+          isNull(clientes.senhaHash),
+          email ? or(isNull(clientes.email), sql`lower(${clientes.email}) = ${email}`) : undefined,
+        ),
+      )
       .limit(1);
   }
+  // pedido de visitante que é da mesma pessoa de uma conta: entra na conta, sem mexer nos dados dela
+  if (existente?.senhaHash) return existente.id;
   const dados = {
     nome: c.nome.trim(),
     ...(email ? { email } : {}),
@@ -181,7 +222,7 @@ export async function criarPedido(p: NovoPedido): Promise<Pedido> {
       entrega = { ...entrega, descricao: opcao.descricao, prazo: opcao.prazo };
     }
 
-    const clienteId = await acharOuCriarCliente(tx, p.lojaId, p.cliente, entrega);
+    const clienteId = await acharOuCriarCliente(tx, p.lojaId, p.cliente, entrega, p.contaClienteId);
     const [{ numero }] = await tx
       .update(lojas)
       .set({ seqPedido: sql`${lojas.seqPedido} + 1` })

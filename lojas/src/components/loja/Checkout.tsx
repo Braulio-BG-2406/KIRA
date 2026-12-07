@@ -8,16 +8,48 @@ import { UFS, type OpcaoFrete } from "@/lib/frete";
 import { soDigitos } from "@/lib/texto";
 import { salvarCarrinho } from "./carrinho";
 import { useItensDoCarrinho } from "./useItens";
+import type { Endereco } from "@/db/schema";
+import { enderecoEmUmaLinha } from "@/lib/conta-regras";
+import { esquecerDadosLembrados, guardarDadosLembrados, lerDadosLembrados } from "./dadosLembrados";
+import { AceitePrivacidade, CampoSenha, chamarConta } from "./conta/comum";
 
 export type OpcaoPagamento = { id: "pix" | "mercadopago" | "whatsapp"; nome: string; detalhe: string };
 
+/** cliente logado (dados da conta) */
+export type ContaNoCheckout = { nome: string; email: string; telefone: string | null; documento: string | null; enderecos: Endereco[] };
+
+const paraForm = (e: Endereco) => ({ ...e, complemento: e.complemento ?? "" });
+
 const enderecoVazio = { cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "" };
 
-export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug: string; base: string; pagamentos: OpcaoPagamento[]; descontoPixPct?: number }) {
+export function Checkout({
+  slug,
+  base,
+  pagamentos,
+  descontoPixPct = 0,
+  conta = null,
+  privacidade = null,
+}: {
+  slug: string;
+  base: string;
+  pagamentos: OpcaoPagamento[];
+  descontoPixPct?: number;
+  conta?: ContaNoCheckout | null;
+  privacidade?: string | null;
+}) {
   const router = useRouter();
   const { validas, subtotal, carregando, vazio } = useItensDoCarrinho(slug);
-  const [cliente, setCliente] = useState({ nome: "", email: "", telefone: "", documento: "" });
-  const [endereco, setEndereco] = useState(enderecoVazio);
+  const [cliente, setCliente] = useState(
+    conta ? { nome: conta.nome, email: conta.email, telefone: conta.telefone ?? "", documento: conta.documento ?? "" } : { nome: "", email: "", telefone: "", documento: "" },
+  );
+  const [endereco, setEndereco] = useState(conta?.enderecos[0] ? paraForm(conta.enderecos[0]) : enderecoVazio);
+  // índice do endereço salvo escolhido, ou -1 para digitar outro
+  const [salvoEscolhido, setSalvoEscolhido] = useState(conta?.enderecos.length ? 0 : -1);
+  const [lembrar, setLembrar] = useState(true);
+  const [criarConta, setCriarConta] = useState(false);
+  const [contaCriada, setContaCriada] = useState(false);
+  const [senha, setSenha] = useState("");
+  const [aceite, setAceite] = useState(false);
   const [opcoes, setOpcoes] = useState<OpcaoFrete[]>([]);
   const [metodo, setMetodo] = useState<"entrega" | "retirada" | "">("");
   const [metodoEscolhido, setMetodoEscolhido] = useState(false);
@@ -28,6 +60,15 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
   const [observacoes, setObservacoes] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
+
+  // visitante: começa com os dados da última compra feita neste aparelho
+  useEffect(() => {
+    if (conta) return;
+    const d = lerDadosLembrados(slug);
+    if (!d) return;
+    setCliente((c) => (c.nome || c.email ? c : d.cliente));
+    setEndereco((e) => (e.cep || e.logradouro ? e : d.endereco));
+  }, [slug, conta]);
 
   // opções de frete mudam com a UF e o subtotal
   useEffect(() => {
@@ -97,8 +138,26 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
     setErro("");
     if (!metodo) return setErro("Escolha como receber o pedido.");
     if (!pagamento) return setErro("Escolha a forma de pagamento.");
+    const querConta = !conta && criarConta && !contaCriada;
+    if (querConta && !aceite) return setErro("Para criar a conta, aceite a política de privacidade.");
     setEnviando(true);
     try {
+      // a conta nasce antes do pedido, para o pedido já entrar nela
+      if (querConta) {
+        const r = await chamarConta(slug, "criar", {
+          ...cliente,
+          documento: cliente.documento || undefined,
+          senha,
+          aceitePrivacidade: aceite,
+          ...(metodo === "entrega" && endereco.cep ? { endereco: { ...endereco, complemento: endereco.complemento || undefined } } : {}),
+        });
+        if (!r.ok) {
+          setErro(r.erro ?? "Não foi possível criar a conta.");
+          setEnviando(false);
+          return;
+        }
+        setContaCriada(true);
+      }
       const r = await fetch(`/api/loja/${slug}/pedidos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -118,6 +177,11 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
         return;
       }
       salvarCarrinho(slug, []);
+      if (lembrar) {
+        guardarDadosLembrados(slug, { cliente: { ...cliente, email: cliente.email.trim() }, endereco: metodo === "entrega" ? endereco : lerDadosLembrados(slug)?.endereco ?? enderecoVazio });
+      } else {
+        esquecerDadosLembrados(slug);
+      }
       if (d.pagarEm) window.location.href = d.pagarEm;
       else router.push(`${base}/pedido/${d.codigo}`);
     } catch {
@@ -149,9 +213,32 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className="font-titulo text-2xl text-marca">Seus dados</h2>
+          {conta ? (
+            <p className="rounded-md bg-stone-50 p-3 text-sm text-stone-700" data-conta="logado">
+              Comprando com a sua conta.{" "}
+              <Link href={`${base}/conta`} className="underline">
+                Minha conta
+              </Link>
+            </p>
+          ) : (
+            <p className="rounded-md bg-stone-50 p-3 text-sm text-stone-700">
+              Já tem conta?{" "}
+              <Link href={`${base}/conta/entrar?voltar=checkout`} className="underline">
+                Entrar
+              </Link>{" "}
+              e seus dados vêm preenchidos. Ou compre sem cadastro.
+            </p>
+          )}
           {campo("Nome completo", cliente.nome, (v) => setCliente({ ...cliente, nome: v }), { required: true, autoComplete: "name", name: "nome" })}
           <div className="grid gap-3 sm:grid-cols-2">
-            {campo("E-mail", cliente.email, (v) => setCliente({ ...cliente, email: v }), { required: true, type: "email", autoComplete: "email", name: "email" })}
+            {campo("E-mail", cliente.email, (v) => setCliente({ ...cliente, email: v }), {
+              required: true,
+              type: "email",
+              autoComplete: "email",
+              name: "email",
+              readOnly: !!conta,
+              title: conta ? "E-mail da sua conta" : undefined,
+            })}
             {campo("WhatsApp", cliente.telefone, (v) => setCliente({ ...cliente, telefone: v }), {
               required: true,
               type: "tel",
@@ -165,6 +252,41 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
 
         <section className="space-y-3">
           <h2 className="font-titulo text-2xl text-marca">Entrega</h2>
+          {conta && conta.enderecos.length > 0 && (
+            <div className="space-y-2" role="radiogroup" aria-label="Endereços salvos">
+              {conta.enderecos.map((e, i) => (
+                <label key={i} className="flex cursor-pointer items-start gap-3 rounded-md border border-stone-200 p-3 text-sm has-checked:border-marca">
+                  <input
+                    type="radio"
+                    name="endereco-salvo"
+                    checked={salvoEscolhido === i}
+                    onChange={() => {
+                      setSalvoEscolhido(i);
+                      setEndereco(paraForm(e));
+                    }}
+                    className="mt-1"
+                  />
+                  <span>
+                    {enderecoEmUmaLinha(e)}
+                    <span className="block text-xs text-stone-500">CEP {e.cep}</span>
+                  </span>
+                </label>
+              ))}
+              <label className="flex cursor-pointer items-center gap-3 rounded-md border border-stone-200 p-3 text-sm has-checked:border-marca">
+                <input
+                  type="radio"
+                  name="endereco-salvo"
+                  checked={salvoEscolhido === -1}
+                  onChange={() => {
+                    setSalvoEscolhido(-1);
+                    setEndereco(enderecoVazio);
+                  }}
+                />
+                Outro endereço
+              </label>
+            </div>
+          )}
+          <div className={conta && salvoEscolhido >= 0 ? "hidden" : "space-y-3"}>
           <div className="grid gap-3 sm:grid-cols-[160px_1fr]">
             {campo("CEP", endereco.cep, (v) => setEndereco({ ...endereco, cep: v }), {
               inputMode: "numeric",
@@ -191,6 +313,7 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
                 ))}
               </select>
             </label>
+          </div>
           </div>
           <div className="space-y-2 pt-2">
             {opcoes.length === 0 && <p className="text-sm text-stone-500">Informe o CEP para ver as opções de entrega.</p>}
@@ -232,6 +355,31 @@ export function Checkout({ slug, base, pagamentos, descontoPixPct = 0 }: { slug:
           <span className="rotulo">Observações (opcional)</span>
           <textarea className="campo" rows={2} maxLength={500} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} />
         </label>
+
+        <section className="space-y-3 rounded-md border border-stone-200 p-4">
+          {!conta && !contaCriada && (
+            <>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" checked={criarConta} onChange={(e) => setCriarConta(e.target.checked)} className="mt-1" name="criar-conta" />
+                <span>
+                  <span className="font-medium">Criar uma conta com estes dados</span>
+                  <span className="block text-stone-500">Só falta uma senha. Na próxima compra, tudo vem preenchido e você vê seus pedidos em Minha conta.</span>
+                </span>
+              </label>
+              {criarConta && (
+                <div className="space-y-3 pl-6">
+                  <CampoSenha rotulo="Crie uma senha" valor={senha} mudar={setSenha} novo />
+                  <AceitePrivacidade marcado={aceite} mudar={setAceite} privacidade={privacidade} />
+                </div>
+              )}
+            </>
+          )}
+          {contaCriada && <p className="text-sm text-green-700">Conta criada. Este pedido já fica nela.</p>}
+          <label className="flex items-start gap-2 text-sm text-stone-600">
+            <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} className="mt-1" name="lembrar" />
+            <span>Lembrar meus dados neste aparelho (desmarque se o celular ou computador não for seu)</span>
+          </label>
+        </section>
       </div>
 
       <aside className="h-fit space-y-4 rounded-lg bg-stone-50 p-5 lg:sticky lg:top-28">

@@ -252,9 +252,9 @@ test("BG Imports: a Kira cadastra o relógio, o cliente compra direto e acha o p
   await expect(page.getByRole("heading", { name: "Seus pedidos neste aparelho" })).toBeVisible();
   await page.getByRole("link", { name: new RegExp(`código ${codigo}`) }).click();
   await expect(page).toHaveURL(new RegExp(`/pedido/${codigo}$`));
-  // endereço "minha conta" leva ao acompanhamento
+  // "minha conta" (endereço do site antigo) agora pede login
   await page.goto("/loja/bg-imports/conta");
-  await expect(page).toHaveURL(/\/loja\/bg-imports\/pedido$/);
+  await expect(page).toHaveURL(/\/loja\/bg-imports\/conta\/entrar$/);
 });
 
 test("site mostra quantas pessoas estão vendo agora (número real)", async ({ browser }) => {
@@ -401,4 +401,118 @@ test("Kira cadastra a grade de cores: cada cor com foto, e a foto troca ao escol
   await expect(principal).toHaveAttribute("src", new URL(novo.variacoes[0].imagem).pathname);
   await page.getByRole("button", { name: "Marrom" }).click();
   await expect(principal).toHaveAttribute("src", marrom);
+});
+
+test("conta do cliente: cria a conta e vê o pedido antigo, compra logado com tudo preenchido, sai e o aparelho lembra os dados", async ({ page }) => {
+  // o Paulo comprou sem cadastro (teste da BG acima); agora cria a conta pelo ícone do cabeçalho
+  await page.goto("/loja/bg-imports");
+  await page.getByRole("link", { name: "Minha conta" }).first().click();
+  await expect(page).toHaveURL(/\/conta\/entrar$/);
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await page.getByRole("textbox", { name: "Nome completo" }).fill("Paulo Teste");
+  await page.getByRole("textbox", { name: "E-mail" }).fill("Paulo@Teste.com");
+  await page.getByRole("textbox", { name: "WhatsApp" }).fill("11966665555");
+  await page.getByLabel("Crie uma senha").fill("relogio-azul-77");
+  // sem o aceite da privacidade o formulário não sai
+  await expect(page.getByRole("checkbox", { name: /política de privacidade/ })).toHaveAttribute("required", "");
+  await page.getByRole("checkbox", { name: /política de privacidade/ }).check();
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.waitForURL(/\/conta$/);
+  await expect(page.getByRole("heading", { name: "Olá, Paulo" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Pedido #\d+/ })).toHaveCount(1);
+
+  // compra logado: dados e endereço vêm da conta
+  await page.goto("/loja/bg-imports/catalogo");
+  await page.goto("/loja/bg-imports/produto/pulseira-couro-cores");
+  await page.getByRole("button", { name: "Marrom" }).click();
+  await page.getByRole("button", { name: "Comprar agora" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await expect(page.getByText("Comprando com a sua conta.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nome completo", exact: true })).toHaveValue("Paulo Teste");
+  await expect(page.getByRole("textbox", { name: "E-mail", exact: true })).toHaveValue("paulo@teste.com");
+  await expect(page.getByRole("textbox", { name: "WhatsApp", exact: true })).toHaveValue("11966665555");
+  await expect(page.getByRole("checkbox", { name: /Criar uma conta/ })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "CEP", exact: true }).fill("01001-000");
+  await page.getByRole("textbox", { name: "Rua", exact: true }).fill("Praça da Sé");
+  await page.getByRole("textbox", { name: "Número", exact: true }).fill("200");
+  await page.getByRole("textbox", { name: "Bairro", exact: true }).fill("Sé");
+  await page.getByRole("textbox", { name: "Cidade", exact: true }).fill("São Paulo");
+  await page.getByRole("combobox", { name: "UF" }).selectOption("SP");
+  await page.getByRole("radio", { name: /Pix com 5% de desconto/ }).check();
+  await page.getByRole("button", { name: "Fechar pedido" }).click();
+  await page.waitForURL(/\/pedido\/[A-Z0-9]+$/);
+
+  // o pedido e o endereço ficam na conta
+  await page.goto("/loja/bg-imports/conta");
+  await expect(page.getByRole("link", { name: /Pedido #\d+/ })).toHaveCount(2);
+  await expect(page.getByText("Praça da Sé, 200")).toBeVisible();
+
+  // na próxima compra, o endereço salvo já vem escolhido
+  await page.goto("/loja/bg-imports/produto/pulseira-couro-cores");
+  await page.getByRole("button", { name: "Preto" }).click();
+  await page.getByRole("button", { name: "Comprar agora" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await expect(page.getByRole("radio", { name: /Praça da Sé, 200/ })).toBeChecked();
+
+  // sai da conta; o checkout continua lembrando os dados neste aparelho
+  await page.goto("/loja/bg-imports/conta");
+  await page.getByRole("button", { name: "Sair" }).click();
+  await page.waitForURL(/\/loja\/bg-imports$/);
+  await page.goto("/loja/bg-imports/checkout");
+  await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Nome completo", exact: true })).toHaveValue("Paulo Teste");
+  await expect(page.getByRole("textbox", { name: "Número", exact: true })).toHaveValue("200");
+
+  // entra de novo com senha errada e certa
+  await page.goto("/loja/bg-imports/conta/entrar?voltar=checkout");
+  await page.getByLabel("Senha").fill("senha-errada-00");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.locator("main [role=alert]")).toContainText("incorretos");
+  await page.getByLabel("Senha").fill("relogio-azul-77");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await expect(page.getByText("Comprando com a sua conta.")).toBeVisible();
+
+  // a conta de uma loja não vale na outra
+  await page.goto("/loja/infinite/conta");
+  await expect(page).toHaveURL(/\/loja\/infinite\/conta\/entrar$/);
+});
+
+test("conta do cliente: visitante cria a conta no checkout só com a senha, e depois exclui a conta", async ({ page }) => {
+  await page.goto("/loja/bg-imports/produto/pulseira-couro-cores");
+  await page.getByRole("button", { name: "Preto" }).click();
+  await page.getByRole("button", { name: "Comprar agora" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await page.getByRole("textbox", { name: "Nome completo", exact: true }).fill("Ana Visitante");
+  await page.getByRole("textbox", { name: "E-mail", exact: true }).fill("ana@teste.com");
+  await page.getByRole("textbox", { name: "WhatsApp", exact: true }).fill("(21) 97777-1111");
+  await page.getByRole("radio", { name: /Retirar/ }).check();
+  await page.getByRole("radio", { name: /Pix com 5% de desconto/ }).check();
+  await page.getByRole("checkbox", { name: /Criar uma conta com estes dados/ }).check();
+  await page.getByLabel("Crie uma senha").fill("pulseira-preta-9");
+  await page.getByRole("checkbox", { name: /política de privacidade/ }).check();
+  await page.getByRole("button", { name: "Fechar pedido" }).click();
+  await page.waitForURL(/\/pedido\/[A-Z0-9]+$/);
+  await expect(page.getByAltText("QR Code do Pix")).toBeVisible();
+
+  await page.goto("/loja/bg-imports/conta");
+  await expect(page.getByRole("heading", { name: "Olá, Ana" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Pedido #\d+/ })).toHaveCount(1);
+
+  // com pedido em andamento, a exclusão espera
+  await page.locator("summary", { hasText: "Excluir minha conta" }).click();
+  await page.getByLabel("Digite sua senha para confirmar").fill("pulseira-preta-9");
+  await page.getByRole("checkbox", { name: "Quero excluir minha conta." }).check();
+  await page.getByRole("button", { name: "Excluir conta" }).click();
+  await expect(page.locator("main [role=alert]")).toContainText("andamento");
+});
+
+test("conta do cliente: ícone no cabeçalho e item no menu do celular", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto("/loja/infinite");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Minha conta" })).toBeVisible();
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Minha conta" })).toBeVisible();
+  await ctx.close();
 });

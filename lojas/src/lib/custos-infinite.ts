@@ -3,7 +3,7 @@ import { CUSTOS_PADRAO, type ConfigCustos } from "@/db/schema";
 /**
  * Custos da Infinite tirados da planilha "Nova BD INFINITE.xlsx" (aba CONFIG.-INSUMOS):
  * insumos por peça (brinde 1,00 + adesivo 0,15 + sacola 4,00 + TEG 0,23 + mão de obra 1,00 + cartão garantia 0,40 + frete 1,50),
- * comissão das vendedoras de 30% e os custos fixos do mês. A migração 0012 grava os mesmos valores numa base que já existe.
+ * comissão das vendedoras de 30% e os custos fixos do mês. A migração 0013 grava os mesmos valores numa base que já existe.
  */
 export const CUSTOS_INFINITE: ConfigCustos = {
   ...CUSTOS_PADRAO,

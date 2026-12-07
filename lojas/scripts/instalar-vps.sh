@@ -7,6 +7,9 @@
 #   bash instalar-lojas.sh
 #
 # Rodar de novo atualiza o código e reinicia as lojas, sem perder dados.
+# Para instalar outra versão (branch), informe o RAMO, por exemplo a da conta do cliente:
+#   RAMO=claude/conta-cliente-lojas bash instalar-lojas.sh
+# As mudanças no banco (migrações do Drizzle, pasta drizzle/) são aplicadas sozinhas pelo serviço "migrar".
 # Enquanto não houver domínio próprio, as lojas ficam em endereços gratuitos do sslip.io
 # montados com o IP da VPS (ex.: https://bgimports.177-153-67-118.sslip.io).
 set -euo pipefail

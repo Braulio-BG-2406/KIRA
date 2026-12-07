@@ -366,7 +366,7 @@ describe("custos da Infinite", () => {
   it("a migração grava os mesmos valores do código", async () => {
     const { readFile } = await import("node:fs/promises");
     const { CUSTOS_INFINITE } = await import("@/lib/custos-infinite");
-    const sql = await readFile(new URL("../../drizzle/0012_dre_e_custos.sql", import.meta.url), "utf8");
+    const sql = await readFile(new URL("../../drizzle/0013_dre_e_custos.sql", import.meta.url), "utf8");
     const json = sql.match(/SELECT "id", '(.+)'::jsonb FROM "lojas" WHERE "slug" = 'infinite'/)![1].replace(/''/g, "'");
     expect(JSON.parse(json)).toEqual(CUSTOS_INFINITE);
     expect(CUSTOS_INFINITE.insumosPorPecaCentavos).toBe(100 + 15 + 400 + 23 + 100 + 40 + 150);

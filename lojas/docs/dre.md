@@ -36,9 +36,9 @@ git fetch -q --depth 1 origin claude/ecstatic-dirac-q0q3y4 && git reset -q --har
 docker compose up -d --build
 ```
 
-A migração (tabelas novas `loja_custos` e `custo_historico`, duas colunas em `pedidos` e os custos da Infinite) roda sozinha. Para conferir: abra o painel → Financeiro → DRE.
+A migração 0013 (tabelas novas `loja_custos` e `custo_historico`, duas colunas em `pedidos` e os custos da Infinite) roda sozinha. Para conferir: abra o painel → Financeiro → DRE.
 
-> Atenção: esta branch partiu da `claude/sleepy-meitner-iz34af` e **não tem** a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`, feita em outra sessão). Se a conta do cliente já estiver no ar, junte as duas antes de atualizar; as duas criam uma migração número 0012, então quem juntar por último precisa renumerar a sua (`npx drizzle-kit generate` depois de juntar o `schema.ts`).
+> Esta branch já inclui a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`): a atualização leva as duas coisas juntas. As migrações 0012 (conta do cliente) e 0013 (DRE e custos) rodam sozinhas, nessa ordem.
 
 ## Ligar na Kira (n8n)
 

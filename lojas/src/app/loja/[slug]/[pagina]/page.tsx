@@ -1,4 +1,4 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { baseDaLoja, buscarLoja } from "@/lib/lojas";
@@ -18,17 +18,13 @@ async function carregar(params: Props["params"]) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  if ((await params).pagina === "conta") return {};
   const { p, loja } = await carregar(params);
   return { title: p.titulo, description: p.subtitulo ? preencher(p.subtitulo, loja) : undefined };
 }
 
 /** páginas institucionais (quem somos, entregas, trocas, termos, privacidade...) */
 export default async function PaginaInstitucional({ params }: Props) {
-  const { slug: s, pagina } = await params;
-  // "Minha conta" do site antigo: aqui o cliente acompanha o pedido pelo código, sem cadastro
-  if (pagina === "conta") redirect(`${await baseDaLoja(s)}/pedido`);
-  const { loja, p, paginas, slug } = await carregar(params);
+    const { loja, p, paginas, slug } = await carregar(params);
   const base = await baseDaLoja(slug);
   const t = (x: string) => preencher(x, loja);
   const ajuda = paginas.filter((x) => x.grupo === p.grupo);

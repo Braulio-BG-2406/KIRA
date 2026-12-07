@@ -1,5 +1,5 @@
 {
-  "id": "a0470c8a-86a2-49e3-a2bd-cbf5f967ee45",
+  "id": "aebfcc88-a4e0-48ee-a9e6-47dbcaa8dbae",
   "prevId": "02711606-c1dd-4f69-8d74-681f57475ef7",
   "version": "7",
   "dialect": "postgresql",
@@ -538,6 +538,31 @@
           "primaryKey": false,
           "notNull": false
         },
+        "senha_hash": {
+          "name": "senha_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "conta_criada_em": {
+          "name": "conta_criada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aceite_privacidade_em": {
+          "name": "aceite_privacidade_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "enderecos": {
+          "name": "enderecos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "criado_em": {
           "name": "criado_em",
           "type": "timestamp with time zone",
@@ -558,6 +583,49 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clientes_loja_email": {
+          "name": "clientes_loja_email",
+          "columns": [
+            {
+              "expression": "loja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clientes_conta_email": {
+          "name": "clientes_conta_email",
+          "columns": [
+            {
+              "expression": "loja_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"clientes\".\"senha_hash\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -863,117 +931,6 @@
           "tableTo": "lojas",
           "columnsFrom": [
             "loja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.custo_historico": {
-      "name": "custo_historico",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "loja_id": {
-          "name": "loja_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "variante_id": {
-          "name": "variante_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "custo_anterior_centavos": {
-          "name": "custo_anterior_centavos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "custo_novo_centavos": {
-          "name": "custo_novo_centavos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "origem": {
-          "name": "origem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nota": {
-          "name": "nota",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "criado_em": {
-          "name": "criado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "custo_historico_variante": {
-          "name": "custo_historico_variante",
-          "columns": [
-            {
-              "expression": "variante_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "criado_em",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "custo_historico_loja_id_lojas_id_fk": {
-          "name": "custo_historico_loja_id_lojas_id_fk",
-          "tableFrom": "custo_historico",
-          "tableTo": "lojas",
-          "columnsFrom": [
-            "loja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "custo_historico_variante_id_variantes_id_fk": {
-          "name": "custo_historico_variante_id_variantes_id_fk",
-          "tableFrom": "custo_historico",
-          "tableTo": "variantes",
-          "columnsFrom": [
-            "variante_id"
           ],
           "columnsTo": [
             "id"
@@ -1435,53 +1392,6 @@
             "id"
           ],
           "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.loja_custos": {
-      "name": "loja_custos",
-      "schema": "",
-      "columns": {
-        "loja_id": {
-          "name": "loja_id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{\"taxaCartaoBp\":0,\"taxaPixMpBp\":0,\"taxaBoletoBp\":0,\"taxaPixDiretoBp\":0,\"taxaMarketplaceBp\":0,\"impostoBp\":0,\"embalagemCentavos\":0,\"insumosPorPecaCentavos\":0,\"comissaoBp\":0,\"comissaoSoForaDoSite\":true,\"freteGratisCentavos\":0,\"custosFixos\":[]}'::jsonb"
-        },
-        "atualizado_em": {
-          "name": "atualizado_em",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "loja_custos_loja_id_lojas_id_fk": {
-          "name": "loja_custos_loja_id_lojas_id_fk",
-          "tableFrom": "loja_custos",
-          "tableTo": "lojas",
-          "columnsFrom": [
-            "loja_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -2140,18 +2050,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "mp_tipo_pagamento": {
-          "name": "mp_tipo_pagamento",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "taxa_pagamento_centavos": {
-          "name": "taxa_pagamento_centavos",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pago_em": {
           "name": "pago_em",
           "type": "timestamp with time zone",
@@ -2589,6 +2487,86 @@
           "tableTo": "usuarios",
           "columnsFrom": [
             "usuario_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sessoes_clientes": {
+      "name": "sessoes_clientes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "loja_id": {
+          "name": "loja_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expira_em": {
+          "name": "expira_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "sessoes_clientes_cliente": {
+          "name": "sessoes_clientes_cliente",
+          "columns": [
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sessoes_clientes_cliente_id_clientes_id_fk": {
+          "name": "sessoes_clientes_cliente_id_clientes_id_fk",
+          "tableFrom": "sessoes_clientes",
+          "tableTo": "clientes",
+          "columnsFrom": [
+            "cliente_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sessoes_clientes_loja_id_lojas_id_fk": {
+          "name": "sessoes_clientes_loja_id_lojas_id_fk",
+          "tableFrom": "sessoes_clientes",
+          "tableTo": "lojas",
+          "columnsFrom": [
+            "loja_id"
           ],
           "columnsTo": [
             "id"

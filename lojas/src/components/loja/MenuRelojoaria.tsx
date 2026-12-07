@@ -73,6 +73,7 @@ export function MenuRelojoaria({
               <p className="sobrelinha mb-6 text-stone-500">Sua compra</p>
               <Link href={`${base}/catalogo`} onClick={() => setAberto(false)} className="block hover:text-stone-950">Todos os modelos</Link>
               <Link href={`${base}/busca`} onClick={() => setAberto(false)} className="block hover:text-stone-950">Buscar</Link>
+              <Link href={`${base}/conta`} onClick={() => setAberto(false)} className="block hover:text-stone-950">Minha conta</Link>
               <Link href={`${base}/carrinho`} onClick={() => setAberto(false)} className="block hover:text-stone-950">Sacola</Link>
               <Link href={`${base}/pedido`} onClick={() => setAberto(false)} className="block hover:text-stone-950">Acompanhar pedido</Link>
               {whatsapp && (

@@ -278,13 +278,20 @@ const INFINITE: Pagina[] = [
     slug: "privacidade",
     grupo: "ajuda",
     titulo: "Política de privacidade",
-    versao: "Versão 2026-11-07",
+    versao: "Versão 2026-12-07",
     blocos: [
       { ...CONTATO, titulo: "Quem cuida dos seus dados", texto: ["O controlador dos dados pessoais tratados neste site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), é:", ...CONTATO.texto!] },
       {
         titulo: "Quais dados coletamos",
         texto: [
           "No checkout: nome, e-mail, WhatsApp, CPF (opcional, para a nota fiscal) e endereço de entrega. No pedido, guardamos as peças, os valores e a forma de pagamento. Não guardamos o número do cartão: ele é digitado no ambiente do Mercado Pago.",
+        ],
+      },
+      {
+        titulo: "Conta no site (opcional)",
+        texto: [
+          "Você pode comprar sem conta. Se criar uma, guardamos nome, e-mail, WhatsApp, CPF (se informar), os endereços que você salvar e a sua senha, protegida por criptografia (nem a loja consegue lê-la). Na conta aparecem os seus pedidos, inclusive os feitos antes com o mesmo e-mail e o mesmo telefone ou CPF.",
+          "Em Minha conta você corrige os dados, apaga endereços e pode excluir a conta quando quiser. Ao excluir, apagamos nome, e-mail, telefone, CPF e endereços do cadastro; os registros das vendas continuam guardados pelo prazo da lei fiscal.",
         ],
       },
       {
@@ -303,7 +310,7 @@ const INFINITE: Pagina[] = [
       {
         titulo: "Cookies e sacola",
         texto: [
-          "A sacola fica guardada no seu próprio navegador. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras.",
+          "A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras.",
         ],
       },
       {
@@ -452,12 +459,19 @@ const BG: Pagina[] = [
     slug: "privacidade",
     grupo: "ajuda",
     titulo: "Política de privacidade",
-    versao: "Versão 2026-11-08",
+    versao: "Versão 2026-12-07",
     blocos: [
       { ...CONTATO, titulo: "Quem cuida dos seus dados", texto: ["O controlador dos dados pessoais tratados neste site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), é:", ...CONTATO.texto!] },
       {
         titulo: "Quais dados coletamos",
         texto: ["No checkout: nome, e-mail, WhatsApp, CPF (opcional, para a nota fiscal) e endereço de entrega. No pedido, guardamos os produtos, os valores e a forma de pagamento. Não guardamos o número do cartão: ele é digitado no ambiente do Mercado Pago."],
+      },
+      {
+        titulo: "Conta no site (opcional)",
+        texto: [
+          "Você pode comprar sem conta. Se criar uma, guardamos nome, e-mail, WhatsApp, CPF (se informar), os endereços que você salvar e a sua senha, protegida por criptografia (nem a loja consegue lê-la). Na conta aparecem os seus pedidos, inclusive os feitos antes com o mesmo e-mail e o mesmo telefone ou CPF.",
+          "Em Minha conta você corrige os dados, apaga endereços e pode excluir a conta quando quiser. Ao excluir, apagamos nome, e-mail, telefone, CPF e endereços do cadastro; os registros das vendas continuam guardados pelo prazo da lei fiscal.",
+        ],
       },
       {
         titulo: "Para que usamos",
@@ -469,7 +483,7 @@ const BG: Pagina[] = [
         texto: ["Não vendemos nem compartilhamos seus dados para publicidade."],
       },
       { titulo: "Com quem compartilhamos", texto: ["Com o Mercado Pago (quando você paga por ele) e com a transportadora, apenas o necessário para cobrar e entregar."] },
-      { titulo: "Cookies e sacola", texto: ["A sacola fica guardada no seu próprio navegador. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras."] },
+      { titulo: "Cookies e sacola", texto: ["A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras."] },
       {
         titulo: "Seus direitos",
         texto: ["Você pode pedir acesso, correção, portabilidade, eliminação ou bloqueio dos seus dados (LGPD, art. 18) pelos canais de atendimento. Respondemos em até 15 dias. Se não ficar satisfeito, pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."],

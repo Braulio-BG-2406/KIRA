@@ -248,6 +248,44 @@ npm test               # testes de regra: pedidos, estoque, cupom, frete, Pix, c
 npm run build && npm run test:e2e   # testes no navegador: compra no site, painel, foto, BG Imports com Pix e compra direta, Mercado Pago no painel, canais, API da Kira
 ```
 
+## Conta do cliente na vitrine
+
+O cliente pode comprar sem cadastro (como sempre) ou criar uma conta com e-mail e senha, uma por loja.
+
+- **Páginas**: `/conta/entrar`, `/conta/criar` e `/conta` (Minha conta: pedidos com o link de cada um, dados, endereços salvos, troca de senha e exclusão da conta). O ícone de conta fica no cabeçalho de todos os estilos, ao lado da busca e da sacola, e "Minha conta" aparece no menu do celular e no rodapé.
+- **Checkout**: logado, nome, telefone, CPF e endereços salvos já vêm preenchidos (o endereço usado fica salvo). Visitante pode marcar "Criar uma conta com estes dados" e só digita a senha. Sem conta, o aparelho lembra os dados da última compra (localStorage, com opção de desmarcar).
+- **Pedidos antigos**: ao criar a conta com o mesmo e-mail **e** o mesmo WhatsApp ou CPF de compras anteriores, esses pedidos aparecem na conta. Só o e-mail não basta, porque o site ainda não confirma e-mail: assim ninguém vê os pedidos de outra pessoa só sabendo o e-mail dela.
+- **Segurança**: senha guardada só como hash scrypt; sessão em cookie `httpOnly` próprio de cada loja (`conta_<loja>`), separado do login do painel; limite de tentativas; troca de senha derruba os outros aparelhos.
+- **LGPD**: aceite da política de privacidade no cadastro (data gravada) e exclusão da conta em Minha conta. A exclusão apaga nome, e-mail, telefone, CPF e endereços do cadastro e mantém o registro das vendas. Com pedido em andamento, a exclusão espera a entrega.
+- **Painel**: em Clientes aparece "conta no site". Na ficha do cliente, **Gerar senha provisória** resolve o "esqueci a senha": a loja manda a senha pelo WhatsApp e o cliente troca em Minha conta.
+- **Banco**: migração `drizzle/0012_conta_do_cliente.sql` (campos novos em `clientes` e tabela `sessoes_clientes`). Roda sozinha ao subir o serviço `migrar`.
+
+### Atualizar a VPS para esta versão
+
+Como root, um comando por vez:
+
+```bash
+cd /opt/kira-lojas/lojas
+```
+
+```bash
+docker compose exec -T db pg_dump -U lojas lojas | gzip > /root/backup-lojas-antes-da-conta-$(date +%F).sql.gz
+```
+
+```bash
+git fetch --depth 1 origin claude/conta-cliente-lojas && git reset --hard FETCH_HEAD
+```
+
+```bash
+docker compose build app migrar && docker compose up -d
+```
+
+```bash
+docker compose logs --tail 20 migrar
+```
+
+O último mostra as migrações aplicadas. O `.env` (tokens do Mercado Pago, senhas) não é mexido.
+
 ## Ainda não faz (próximos passos)
 
 - **Nota fiscal (NF-e/NFC-e)**: precisa do certificado digital A1 da empresa e de um emissor (Focus NFe, NFE.io, eNotas…)
@@ -255,6 +293,7 @@ npm run build && npm run test:e2e   # testes no navegador: compra no site, paine
 - **Publicar na Shopee pela plataforma**: hoje cria no Seller Center e vincula aqui
 - **Variações num anúncio só do Mercado Livre**: hoje cada variação publicada vira um anúncio (vincular um anúncio com variações já funciona)
 - **E-mail automático** de confirmação para o cliente (hoje o aviso é pela página do pedido e pelo WhatsApp)
+- **"Esqueci a senha" por e-mail e confirmação do e-mail da conta**: dependem do envio de e-mail. Hoje a loja gera uma senha provisória no painel
 - Avisos da Kira no Telegram a cada pedido novo (dá para fazer no n8n consultando `/api/kira/pedidos`)
 
 ## Como é feito

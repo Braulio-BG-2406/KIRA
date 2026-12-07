@@ -7,6 +7,7 @@ export const CHAVES_ICONE: { chave: ChaveIcone; nome: string }[] = [
   { chave: "instagram", nome: "Instagram" },
   { chave: "busca", nome: "Buscar (topo)" },
   { chave: "sacola", nome: "Sacola (topo)" },
+  { chave: "conta", nome: "Minha conta (topo)" },
   { chave: "menu", nome: "Menu (topo)" },
   { chave: "qualidade", nome: "Qualidade" },
   { chave: "entrega", nome: "Entrega" },

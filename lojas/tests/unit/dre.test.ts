@@ -484,6 +484,8 @@ describe("meta de vendas", () => {
     const semFixos = metaDeVendas(estoque(125000, 500000, 100), custos(), semHistorico);
     expect(semFixos).toMatchObject({ metaCentavos: null, equilibrioCentavos: null, pedidosMeta: null, margemContribuicaoPct: 75 });
     expect(semFixos.avisos[0]).toMatch(/custos fixos/);
+    // margem folgada: sem o aviso de "não dá para ter X% de lucro"
+    expect(semFixos.avisos.join(" ")).not.toMatch(/não dá para ter/);
   });
 
   it("progresso: falta, projeção pelo ritmo e quanto vender por dia", () => {

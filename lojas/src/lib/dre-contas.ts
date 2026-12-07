@@ -478,7 +478,7 @@ export function metaDeVendas(estoque: IndicadoresEstoque, c: ConfigCustos, h: Hi
   const equilibrio = custosFixos > 0 && mc != null && mc > 0 ? Math.round(custosFixos / (mc / 100)) : null;
   const meta = custosFixos > 0 && mc != null && mc - lucro > 0 ? Math.round(custosFixos / ((mc - lucro) / 100)) : null;
   if (mc != null && mc <= 0) avisos.push("Com esses preços e custos, cada venda dá prejuízo antes mesmo dos custos fixos: reveja os preços.");
-  else if (mc != null && meta == null) avisos.push(`Com essa estrutura não dá para ter ${umaCasa(lucro)}% de lucro: a margem de cada venda é só ${umaCasa(mc)}%.`);
+  else if (mc != null && mc - lucro <= 0) avisos.push(`Com essa estrutura não dá para ter ${umaCasa(lucro)}% de lucro: a margem de cada venda é só ${umaCasa(mc)}%.`);
   if (c.comissaoBp > 0 && c.comissaoSoForaDoSite) avisos.push(`A meta considera venda no site. Nas vendas pelas vendedoras sai mais ${umaCasa(c.comissaoBp / 100)}% de comissão.`);
   if (c.taxaCartaoBp === 0 && c.impostoBp === 0) avisos.push("Taxa do cartão e imposto estão zerados em Configurações: se você paga, a meta real é maior.");
 

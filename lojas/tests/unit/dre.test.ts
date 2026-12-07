@@ -480,6 +480,10 @@ describe("meta de vendas", () => {
     expect(ruim.metaCentavos).toBeNull();
     expect(ruim.avisos.join(" ")).toContain("não dá para ter 10% de lucro");
     expect(metaDeVendas(estoque(0, 500000, 100), custos(), semHistorico).metaCentavos).toBeNull();
+    // sem custos fixos (nem na configuração, nem no Financeiro): sem meta, com aviso
+    const semFixos = metaDeVendas(estoque(125000, 500000, 100), custos(), semHistorico);
+    expect(semFixos).toMatchObject({ metaCentavos: null, equilibrioCentavos: null, pedidosMeta: null, margemContribuicaoPct: 75 });
+    expect(semFixos.avisos[0]).toMatch(/custos fixos/);
   });
 
   it("progresso: falta, projeção pelo ritmo e quanto vender por dia", () => {

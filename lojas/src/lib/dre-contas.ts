@@ -474,8 +474,9 @@ export function metaDeVendas(estoque: IndicadoresEstoque, c: ConfigCustos, h: Hi
   const custoPecasPct = estrutura.find((e) => e.nome === "Custo das peças")?.pct ?? null;
   const mc = custoPecasPct == null ? null : 100 - estrutura.reduce((s, e) => s + e.pct, 0);
   const lucro = c.lucroDesejadoBp / 100;
-  const equilibrio = mc != null && mc > 0 ? Math.round(custosFixos / (mc / 100)) : null;
-  const meta = mc != null && mc - lucro > 0 ? Math.round(custosFixos / ((mc - lucro) / 100)) : null;
+  // sem custos fixos não há meta (daria zero e o painel diria "meta batida")
+  const equilibrio = custosFixos > 0 && mc != null && mc > 0 ? Math.round(custosFixos / (mc / 100)) : null;
+  const meta = custosFixos > 0 && mc != null && mc - lucro > 0 ? Math.round(custosFixos / ((mc - lucro) / 100)) : null;
   if (mc != null && mc <= 0) avisos.push("Com esses preços e custos, cada venda dá prejuízo antes mesmo dos custos fixos: reveja os preços.");
   else if (mc != null && meta == null) avisos.push(`Com essa estrutura não dá para ter ${umaCasa(lucro)}% de lucro: a margem de cada venda é só ${umaCasa(mc)}%.`);
   if (c.comissaoBp > 0 && c.comissaoSoForaDoSite) avisos.push(`A meta considera venda no site. Nas vendas pelas vendedoras sai mais ${umaCasa(c.comissaoBp / 100)}% de comissão.`);

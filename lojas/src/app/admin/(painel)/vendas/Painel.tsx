@@ -155,7 +155,7 @@ export async function Painel({ lojaId, sp, meta, atualDre }: { lojaId: number; s
           icone={ICONES.alvo}
           rotulo={p.mes ? "Meta do mês" : "Meta do período"}
           valor={metaPeriodo == null ? "—" : formatarReais(metaPeriodo)}
-          detalhe={metaPeriodo == null ? "cadastre os custos em Ajustes" : `${meta.pedidosMeta ?? "—"} pedidos de ${formatarReais(meta.ticketMedioCentavos)} no mês`}
+          detalhe={metaPeriodo == null ? "cadastre os custos fixos (link abaixo)" : `${meta.pedidosMeta ?? "—"} pedidos de ${formatarReais(meta.ticketMedioCentavos)} no mês`}
         />
         <CartaoTopo
           icone={desvio != null && desvio >= 0 ? ICONES.subida : ICONES.desvio}
@@ -175,11 +175,21 @@ export async function Painel({ lojaId, sp, meta, atualDre }: { lojaId: number; s
                 ? prevista > p.ate
                   ? `depois do fim do período (${diasUteisAte(prevista)} dias úteis)`
                   : `faltam ${diasUteisAte(prevista)} dias úteis`
-                : "sem vendas para estimar"
+                : metaPeriodo == null
+                  ? "sem meta"
+                  : "sem vendas para estimar"
           }
           cor={desvio != null && desvio >= 0 ? "bom" : prevista && prevista > p.ate ? "ruim" : undefined}
         />
       </div>
+
+      {metaPeriodo == null && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          A meta aparece quando a loja tiver os <strong>custos fixos do mês</strong> (aluguel, internet, anúncios…).{" "}
+          <Link href="/admin/configuracoes#custos" className="font-medium underline">Cadastrar agora</Link>: em &quot;Custos fixos de todo mês&quot;, um por linha, como <code>Aluguel = 500,00</code>, e clique em Salvar custos.
+          {meta.avisos.filter((a) => !a.startsWith("Cadastre os custos fixos")).map((a) => <span key={a} className="mt-1 block text-xs">{a}</span>)}
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Quadro titulo="Evolução meta x realizado (12 meses)" className="lg:col-span-5">

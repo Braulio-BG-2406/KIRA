@@ -34,6 +34,49 @@ async function criarPedido(lojaId: number, codigo: string, status: "aguardando_p
 
 const boa = { nome: "Carlos Mendes Silva", cidade: "Goiânia", nota: 5, comentario: "Relógio lindo, chegou rápido." };
 
+describe("avaliações no painel e na Kira", () => {
+  const TOKEN = "token-de-teste-da-kira-123456";
+  const chamar = async (acao: string, metodo: "GET" | "POST", busca = "", corpo?: unknown) => {
+    process.env.KIRA_API_TOKEN = TOKEN;
+    const { GET: G, POST: P } = await import("@/app/api/kira/[acao]/route");
+    const req = new Request(`https://painel.exemplo.com/api/kira/${acao}?${busca}`, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+      ...(metodo === "POST" ? { body: JSON.stringify(corpo ?? {}) } : {}),
+    });
+    const ctx = { params: Promise.resolve({ acao }) };
+    return metodo === "GET" ? G(req, ctx) : P(req, ctx);
+  };
+
+  it("a Kira recebe cada avaliação nova uma vez e pode aprovar e responder", async () => {
+    const loja = await criarLoja("bg-imports");
+    await criarPedido(loja.id, "AV0001", "pago");
+    await lib.avaliarPedido(loja, "AV0001", boa);
+
+    // sem novas=1 só lista, não marca
+    expect((await (await chamar("avaliacoes", "GET", "loja=bg-imports")).json()).total).toBe(1);
+    const r = await (await chamar("avaliacoes", "GET", "loja=bg-imports&novas=1")).json();
+    expect(r.total).toBe(1);
+    expect(r.avaliacoes[0]).toMatchObject({ nota: 5, estrelas: "★★★★★", status: "pendente", loja: "bg-imports" });
+    expect(r.avaliacoes[0].texto).toMatch(/Nova avaliação na .*\n★★★★★/);
+    expect(r.avaliacoes[0].texto).toMatch(/aprovar \d+/);
+    // na segunda consulta já não volta
+    expect((await (await chamar("avaliacoes", "GET", "loja=bg-imports&novas=1")).json()).total).toBe(0);
+
+    const id = r.avaliacoes[0].id;
+    const ap = await (await chamar("avaliacao", "POST", "loja=bg-imports", { id, acao: "aprovar", resposta: "Obrigado, Carlos!" })).json();
+    expect(ap).toMatchObject({ ok: true, status: "aprovada", resposta: "Obrigado, Carlos!" });
+    expect((await lib.avaliacoesPublicas(loja.id)).total).toBe(1);
+    // erros: sem ação, outra loja, id inexistente
+    expect((await chamar("avaliacao", "POST", "loja=bg-imports", { id })).status).toBe(400);
+    expect((await chamar("avaliacao", "POST", "loja=bg-imports", { id: 99999, acao: "esconder" })).status).toBe(400);
+
+    const resumo = await lib.resumoAvaliacoesPainel(loja.id);
+    expect(resumo).toMatchObject({ total: 1, media: 5, pendentes: 0, porNota: [1, 0, 0, 0, 0] });
+    expect(resumo.ultimas[0]).toMatchObject({ nome: "Carlos S.", status: "aprovada" });
+  });
+});
+
 describe("avaliações", () => {
   it("cliente avalia um pedido pago uma vez só; fica esperando aprovação", async () => {
     const loja = await criarLoja("bg-imports");

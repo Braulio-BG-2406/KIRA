@@ -20,6 +20,8 @@ import { salvarFotoDePassagem, tipoPelaAssinatura } from "@/lib/uploads";
 import { CorpoCustoProduto, CorpoDespesa, atualizarCustoPelaKira, lancarDespesaDaKira } from "@/lib/custos-kira";
 import { lancarCustosFixos, metaDoMes, periodoDoMes, periodoLivre, relatorioDre } from "@/lib/dre";
 import { linhasDaDre } from "@/lib/dre-contas";
+import { avaliacoesParaAvisar, moderarAvaliacao, nomePublico } from "@/lib/avaliacoes";
+import { z } from "zod";
 import { formatarReais } from "@/lib/dinheiro";
 import type { Loja } from "@/db/schema";
 
@@ -145,13 +147,42 @@ export async function GET(req: Request, { params }: Ctx) {
     return Response.json({ lojas: await Promise.all(lojas.map((l) => dreParaKira(l, periodo))) });
   }
 
+  if (acao === "avaliacoes") {
+    // ?novas=1: as que a Kira ainda não avisou (e já marca como avisadas). Sem isso: só lista, sem marcar.
+    const novas = url.searchParams.get("novas") === "1";
+    const lista = await avaliacoesParaAvisar(lojas.map((l) => l.id), novas);
+    const porId = new Map(lojas.map((l) => [l.id, l]));
+    const itens = lista.map((a) => {
+      const l = porId.get(a.lojaId)!;
+      const estrelas = "★".repeat(a.nota) + "☆".repeat(5 - a.nota);
+      return {
+        id: a.id,
+        loja: l.slug,
+        lojaNome: l.nome,
+        nome: a.nome,
+        nomePublico: nomePublico(a.nome),
+        cidade: a.cidade,
+        nota: a.nota,
+        estrelas,
+        comentario: a.comentario,
+        status: a.status,
+        origem: a.origem,
+        criadoEm: a.criadoEm,
+        texto:
+          `⭐ Nova avaliação na ${l.nome}\n${estrelas} (${a.nota}/5) de ${a.nome}${a.cidade ? `, ${a.cidade}` : ""}\n"${a.comentario}"\n` +
+          (a.status === "pendente" ? `Esperando aprovação (avaliação ${a.id}). Responda "aprovar ${a.id}" ou "esconder ${a.id}".` : `Situação: ${a.status}.`),
+      };
+    });
+    return Response.json({ total: itens.length, avaliacoes: itens, resumoTexto: itens.length ? itens.map((i) => i.texto).join("\n\n") : "Nenhuma avaliação nova." });
+  }
+
   if (acao === "meta") {
     if (lojas.length === 0) return Response.json({ erro: "loja não encontrada" }, { status: 404 });
     return Response.json({ lojas: await Promise.all(lojas.map(metaParaKira)) });
   }
 
   return Response.json(
-    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "meta", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST manutencao"] },
+    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "meta", "avaliacoes", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST avaliacao", "POST manutencao"] },
     { status: 404 },
   );
 }
@@ -165,6 +196,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (acao === "custo-produto") return custoProduto(req);
   if (acao === "despesa") return despesa(req);
   if (acao === "custos-fixos") return custosFixos(req);
+  if (acao === "avaliacao") return avaliacao(req);
   if (acao !== "manutencao")
     return Response.json({ erro: "ação desconhecida", acoes: ["POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST instagram", "POST foto", "POST manutencao"] }, { status: 404 });
   const pedidosCancelados = await cancelarPedidosVencidos();
@@ -427,4 +459,26 @@ async function metaParaKira(l: Loja) {
             `Empatar (lucro zero): ${formatarReais(m.equilibrioCentavos ?? 0)}`,
           ].join("\n"),
   };
+}
+
+const CorpoAvaliacao = z.object({
+  id: z.coerce.number().int().positive({ message: "informe o id da avaliação" }),
+  acao: z.enum(["aprovar", "esconder"], { message: 'acao: use "aprovar" ou "esconder"' }).optional(),
+  resposta: z.string().max(600, "resposta: no máximo 600 letras").nullable().optional(),
+});
+
+/** POST /api/kira/avaliacao?loja=<slug>: aprova (publica no site), esconde ou responde uma avaliação */
+async function avaliacao(req: Request) {
+  const r = await lojaECorpo(req);
+  if (r instanceof Response) return r;
+  const lido = CorpoAvaliacao.safeParse(r.corpo);
+  if (!lido.success) return erroDeCampos(lido.error);
+  try {
+    const a = await moderarAvaliacao(r.loja.id, lido.data.id, lido.data);
+    const textoStatus = a.status === "aprovada" ? "publicada no site" : a.status === "oculta" ? "escondida do site" : "ainda esperando aprovação";
+    return Response.json({ ok: true, loja: r.loja.slug, id: a.id, status: a.status, resposta: a.resposta, mensagem: `Avaliação ${a.id} ${textoStatus}${a.resposta ? ", com a sua resposta" : ""}.` });
+  } catch (e) {
+    if (e instanceof ErroNegocio) return Response.json({ ok: false, erro: e.message }, { status: 400 });
+    throw e;
+  }
 }

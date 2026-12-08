@@ -23,6 +23,7 @@
   - **Decomposição dos custos**: para onde vai cada R$ 100 vendido (custo das peças, taxas, imposto, frete, embalagem e insumos, comissão, despesas por categoria e o lucro).
   - **Tabela de precificação** por peça, no formato da planilha: custo, preço, **sugerido** (custo × markup + acréscimo), **atacado**, **consignado**, insumos, taxa + imposto, comissão, lucro no site e com vendedora, margem e markup. Amarelo = sem custo; vermelho = dá prejuízo. Tem busca.
 - **Configurações → Custos das vendas → Precificação e meta**: markup (ex.: 4), acréscimo do preço sugerido (ex.: 8,00), desconto no atacado %, no consignado % e **lucro desejado %** (padrão 10%). A Infinite já vem com os da planilha: × 4 + 8,00, atacado 50%, consignado 20% (a migração 0014 grava isso sem apagar o que já foi ajustado).
+- **Avaliações no Painel de vendas**: média de estrelas, quantas estão publicadas, quantas esperam aprovação, a distribuição de 1 a 5 estrelas e as 4 últimas, com link para aprovar. A **Kira avisa no Telegram** cada avaliação nova (veja a API abaixo) e pode aprovar, esconder ou responder. Migração 0015.
 - **BG Imports**: o painel funciona igual, mas a meta só aparece depois de cadastrar os custos fixos dela (Ajustes → Custos das vendas). Sem eles o cartão da meta pede o cadastro.
 
 ## Atualizar a VPS
@@ -47,7 +48,7 @@ docker compose up -d --build
 
 A migração 0013 (tabelas novas `loja_custos` e `custo_historico`, duas colunas em `pedidos` e os custos da Infinite) roda sozinha. Para conferir: abra o painel → Financeiro → DRE.
 
-> Esta branch já inclui a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`): a atualização leva as duas coisas juntas. As migrações 0012 (conta do cliente), 0013 (DRE e custos) e 0014 (precificação e meta) rodam sozinhas, nessa ordem.
+> Esta branch já inclui a conta do cliente na vitrine (branch `claude/conta-cliente-lojas`): a atualização leva as duas coisas juntas. As migrações 0012 (conta do cliente), 0013 (DRE e custos) 0014 (precificação e meta) e 0015 (aviso das avaliações) rodam sozinhas, nessa ordem.
 
 ## Ligar na Kira (n8n)
 
@@ -126,6 +127,21 @@ Falta: R$ 3.487,05, R$ 140,00 por dia
 No ritmo de hoje o mês fecha em R$ 2.211,63
 Empatar (lucro zero): R$ 3.292,63
 ```
+
+### Avaliações — `GET /api/kira/avaliacoes?novas=1` e `POST /api/kira/avaliacao?loja=...`
+
+A cada consulta com `novas=1`, devolve as avaliações que ainda não foram avisadas (de todas as lojas, ou da `?loja=`) e marca como avisadas: cada uma vem uma vez só. Cada item traz `texto`, pronto para o Telegram:
+
+```
+⭐ Nova avaliação na BG Imports
+★★★★★ (5/5) de Juliana Costa
+"Comprei de presente e meu marido amou."
+Esperando aprovação (avaliação 4). Responda "aprovar 4" ou "esconder 4".
+```
+
+Para publicar: `POST /api/kira/avaliacao?loja=bg-imports` com `{"id": 4, "acao": "aprovar"}`; para esconder, `"acao": "esconder"`; para responder (aparece no site), `"resposta": "Obrigada, Juliana!"`.
+
+No n8n: um fluxo com **Schedule Trigger** (a cada 15 minutos) → **HTTP Request** GET `.../api/kira/avaliacoes?novas=1` (credencial Header Auth da Kira) → se `total` > 0, **Telegram** com `resumoTexto`.
 
 ### No n8n
 

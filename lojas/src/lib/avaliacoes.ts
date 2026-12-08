@@ -1,7 +1,7 @@
 import "server-only";
-import { and, count, desc, eq, avg } from "drizzle-orm";
+import { and, count, desc, eq, avg, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { avaliacoes, pedidos, type Avaliacao, type Loja, type Pedido } from "@/db/schema";
+import { avaliacoes, pedidos, type Avaliacao, type Loja, type Pedido, type StatusAvaliacao } from "@/db/schema";
 import { ErroNegocio } from "./erros";
 
 // Avaliações dos clientes. Quem comprou no site avalia pela página do pedido; o dono também
@@ -86,4 +86,63 @@ export async function avaliacoesPublicas(lojaId: number, limite = 12): Promise<R
       nome: nomePublico(a.nome),
     })),
   };
+}
+
+/** números das avaliações para o painel: média e total das aprovadas, quantas esperam aprovação e as últimas */
+export async function resumoAvaliacoesPainel(lojaId: number) {
+  const [[aprovadas], [pendentes], [porNota], ultimas] = await Promise.all([
+    db.select({ total: count(), media: avg(avaliacoes.nota) }).from(avaliacoes).where(and(eq(avaliacoes.lojaId, lojaId), eq(avaliacoes.status, "aprovada"))),
+    db.select({ total: count() }).from(avaliacoes).where(and(eq(avaliacoes.lojaId, lojaId), eq(avaliacoes.status, "pendente"))),
+    db
+      .select({
+        n5: sql<number>`count(*) filter (where ${avaliacoes.nota} = 5)::int`,
+        n4: sql<number>`count(*) filter (where ${avaliacoes.nota} = 4)::int`,
+        n3: sql<number>`count(*) filter (where ${avaliacoes.nota} = 3)::int`,
+        n2: sql<number>`count(*) filter (where ${avaliacoes.nota} = 2)::int`,
+        n1: sql<number>`count(*) filter (where ${avaliacoes.nota} = 1)::int`,
+      })
+      .from(avaliacoes)
+      .where(and(eq(avaliacoes.lojaId, lojaId), eq(avaliacoes.status, "aprovada"))),
+    db.select().from(avaliacoes).where(eq(avaliacoes.lojaId, lojaId)).orderBy(desc(avaliacoes.criadoEm)).limit(4),
+  ]);
+  return {
+    total: Number(aprovadas?.total ?? 0),
+    media: Math.round(Number(aprovadas?.media ?? 0) * 10) / 10,
+    pendentes: Number(pendentes?.total ?? 0),
+    porNota: [porNota?.n5 ?? 0, porNota?.n4 ?? 0, porNota?.n3 ?? 0, porNota?.n2 ?? 0, porNota?.n1 ?? 0],
+    ultimas: ultimas.map((a) => ({ id: a.id, nome: nomePublico(a.nome), nota: a.nota, comentario: a.comentario, status: a.status, origem: a.origem, criadoEm: a.criadoEm })),
+  };
+}
+
+/**
+ * avaliações que a Kira ainda não avisou (das lojas pedidas). Com marcar = true, ficam marcadas como avisadas
+ * e não voltam na próxima consulta.
+ */
+export async function avaliacoesParaAvisar(lojaIds: number[], marcar: boolean) {
+  if (lojaIds.length === 0) return [];
+  const lista = await db
+    .select()
+    .from(avaliacoes)
+    .where(and(inArray(avaliacoes.lojaId, lojaIds), isNull(avaliacoes.avisadaKiraEm)))
+    .orderBy(avaliacoes.criadoEm)
+    .limit(50);
+  if (marcar && lista.length) {
+    await db.update(avaliacoes).set({ avisadaKiraEm: new Date() }).where(inArray(avaliacoes.id, lista.map((a) => a.id)));
+  }
+  return lista;
+}
+
+/** aprovar (publicar), esconder ou responder uma avaliação — usado pela Kira */
+export async function moderarAvaliacao(lojaId: number, id: number, d: { acao?: "aprovar" | "esconder"; resposta?: string | null }) {
+  const [a] = await db.select().from(avaliacoes).where(and(eq(avaliacoes.id, id), eq(avaliacoes.lojaId, lojaId)));
+  if (!a) throw new ErroNegocio("Avaliação não encontrada nesta loja.");
+  const status: StatusAvaliacao | undefined = d.acao === "aprovar" ? "aprovada" : d.acao === "esconder" ? "oculta" : undefined;
+  const resposta = d.resposta === undefined ? undefined : d.resposta?.trim().slice(0, 600) || null;
+  if (!status && resposta === undefined) throw new ErroNegocio('Diga o que fazer: "acao": "aprovar" ou "esconder", e/ou uma "resposta".');
+  const [nova] = await db
+    .update(avaliacoes)
+    .set({ ...(status ? { status } : {}), ...(resposta !== undefined ? { resposta } : {}), avisadaKiraEm: a.avisadaKiraEm ?? new Date() })
+    .where(eq(avaliacoes.id, a.id))
+    .returning();
+  return nova;
 }

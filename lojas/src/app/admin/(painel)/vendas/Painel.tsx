@@ -5,6 +5,7 @@ import type { CanalVenda } from "@/db/schema";
 import type { Dre, MetaVendas } from "@/lib/dre-contas";
 import { deslocarMes, periodoDoMes, periodoLivre } from "@/lib/dre";
 import { dadosDoPainel, dataPrevistaDaMeta } from "@/lib/painel-vendas";
+import { resumoAvaliacoesPainel } from "@/lib/avaliacoes";
 import { NOMES_CANAL, NOMES_PAGAMENTO } from "@/lib/rotulos";
 import { formatarReais } from "@/lib/dinheiro";
 import { diaSP, formatarData, formatarDataHora, hojeSP, somarDias } from "@/lib/datas";
@@ -183,6 +184,16 @@ function diasUteisAte(data: string, hoje = hojeSP()): number {
   return n;
 }
 
+function Estrelas({ nota, pequena }: { nota: number; pequena?: boolean }) {
+  const cheias = Math.round(nota);
+  return (
+    <span className={`tracking-tight ${pequena ? "text-sm" : "text-lg"}`} aria-label={`${nota} de 5 estrelas`}>
+      <span style={{ color: DOURADO }}>{"★".repeat(cheias)}</span>
+      <span className="text-stone-300">{"★".repeat(5 - cheias)}</span>
+    </span>
+  );
+}
+
 function Linha({ rotulo, valor, forte }: { rotulo: string; valor: string; forte?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-stone-100 py-1.5 last:border-0">
@@ -195,7 +206,7 @@ function Linha({ rotulo, valor, forte }: { rotulo: string; valor: string; forte?
 export async function Painel({ lojaId, sp, meta, atualDre }: { lojaId: number; sp: Filtros; meta: MetaVendas; atualDre: Dre }) {
   const p = periodoDosFiltros(sp);
   const canal = CANAIS.includes(sp.canal as CanalVenda) ? (sp.canal as CanalVenda) : null;
-  const dados = await dadosDoPainel(lojaId, p, canal);
+  const [dados, aval] = await Promise.all([dadosDoPainel(lojaId, p, canal), resumoAvaliacoesPainel(lojaId)]);
   const hoje = hojeSP();
 
   // meta do período: a meta do mês, proporcional aos dias quando o período não é o mês inteiro
@@ -450,6 +461,72 @@ export async function Painel({ lojaId, sp, meta, atualDre }: { lojaId: number; s
           </div>
         </Quadro>
       </div>
+
+      {/* avaliações dos clientes */}
+      <Quadro
+        titulo="Avaliações dos clientes"
+        sub="o que os clientes acham da loja (só as aprovadas aparecem no site)"
+        acao={<Link href="/admin/avaliacoes" className="text-xs text-stone-500 underline">ver e aprovar</Link>}
+      >
+        <div className="grid gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <div className="flex items-center gap-4">
+              <div className="rounded-xl bg-stone-950 px-4 py-3 text-center">
+                <p className="text-3xl font-extrabold tabular-nums" style={{ color: DOURADO }}>{aval.total ? aval.media.toLocaleString("pt-BR", { minimumFractionDigits: 1 }) : "—"}</p>
+                <p className="text-[11px] uppercase tracking-wide text-stone-400">de 5</p>
+              </div>
+              <div>
+                <Estrelas nota={aval.media} />
+                <p className="mt-1 text-xs text-stone-500">{aval.total} avaliação(ões) publicada(s)</p>
+                {aval.pendentes > 0 ? (
+                  <Link href="/admin/avaliacoes" className="mt-1 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                    {aval.pendentes} esperando aprovação
+                  </Link>
+                ) : (
+                  <p className="mt-1 text-xs text-stone-400">nenhuma esperando aprovação</p>
+                )}
+              </div>
+            </div>
+            <ul className="mt-4 space-y-1">
+              {aval.porNota.map((n, i) => {
+                const estrelas = 5 - i;
+                return (
+                  <li key={estrelas} className="grid grid-cols-[2.5rem_1fr_2rem] items-center gap-2 text-xs" title={`${n} avaliação(ões) de ${estrelas} estrela(s)`}>
+                    <span className="text-stone-500">{estrelas} ★</span>
+                    <span className="h-2 rounded-full bg-stone-100">
+                      <span className="block h-2 rounded-full" style={{ width: `${aval.total ? Math.max(n ? 3 : 0, (n / aval.total) * 100) : 0}%`, background: DOURADO }} />
+                    </span>
+                    <span className="text-right tabular-nums text-stone-600">{n}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <div className="lg:col-span-8">
+            {aval.ultimas.length === 0 ? (
+              <div className="flex h-full min-h-32 flex-col items-center justify-center rounded-lg border border-dashed border-stone-200 p-4 text-center text-sm text-stone-500">
+                <p>Nenhuma avaliação ainda.</p>
+                <p className="mt-1 text-xs">Quem compra pode avaliar pela página do pedido. Você também pode registrar um elogio do WhatsApp em Avaliações.</p>
+              </div>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {aval.ultimas.map((a) => (
+                  <li key={a.id} className="rounded-lg border border-stone-100 bg-stone-50/60 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <Estrelas nota={a.nota} pequena />
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${a.status === "aprovada" ? "bg-green-100 text-green-800" : a.status === "pendente" ? "bg-amber-100 text-amber-800" : "bg-stone-200 text-stone-600"}`}>
+                        {a.status === "aprovada" ? "no site" : a.status === "pendente" ? "esperando" : "escondida"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 line-clamp-3 text-sm text-stone-700">&ldquo;{a.comentario}&rdquo;</p>
+                    <p className="mt-1.5 text-xs text-stone-500">{a.nome} · {formatarData(a.criadoEm)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </Quadro>
     </div>
   );
 }

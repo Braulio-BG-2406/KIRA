@@ -607,6 +607,8 @@ export const avaliacoes = pgTable(
     status: text("status").$type<StatusAvaliacao>().notNull().default("pendente"),
     /** resposta da loja, mostrada junto */
     resposta: text("resposta"),
+    /** quando a Kira avisou o dono no Telegram (vazio = ainda não avisou) */
+    avisadaKiraEm: timestamp("avisada_kira_em", { withTimezone: true }),
     criadoEm: criadoEm(),
   },
   (t) => [index("avaliacoes_loja_status").on(t.lojaId, t.status)],

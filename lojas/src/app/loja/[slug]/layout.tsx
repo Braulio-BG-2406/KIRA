@@ -20,6 +20,7 @@ import { tokenMercadoPago } from "@/lib/mercadopago";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
 import { iconesDaLoja, varsDosIcones } from "@/lib/icones";
 import { BotaoIcone } from "@/components/loja/BotaoIcone";
+import { ContadorVisitas } from "@/components/loja/ContadorVisitas";
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -74,6 +75,7 @@ export default async function LayoutLoja({ children, params }: Props) {
   return (
     <div style={estilo} data-tema={loja.tema} className="flex min-h-screen flex-col">
       <Rastreamento r={rastreamentoSeguro(loja.rastreamento)} />
+      <ContadorVisitas slug={slug} />
       {visual.app && <RegistrarApp />}
       {joalheria ? (
         <CabecalhoJoalheria

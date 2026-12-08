@@ -667,3 +667,38 @@ export const instagramPosts = pgTable(
 );
 
 export type InstagramPost = typeof instagramPosts.$inferSelect;
+
+/** de onde o visitante chegou ao site (pelo link de origem, utm_source ou o navegador do app) */
+export type OrigemVisita = "instagram" | "facebook" | "google" | "whatsapp" | "tiktok" | "outros_sites" | "direto";
+
+/**
+ * Acessos do site: uma linha por visitante por dia. O visitante é um número aleatório guardado no navegador
+ * (nada de nome, e-mail ou IP). etapa: 0 navegou, 1 viu produto, 2 abriu o carrinho, 3 chegou ao pagamento.
+ */
+export const visitasDia = pgTable(
+  "visitas_dia",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    dia: date("dia").notNull(),
+    visitante: text("visitante").notNull(),
+    origem: text("origem").$type<OrigemVisita>().notNull().default("direto"),
+    paginas: integer("paginas").notNull().default(1),
+    etapa: integer("etapa").notNull().default(0),
+    celular: boolean("celular").notNull().default(false),
+  },
+  (t) => [uniqueIndex("visitas_dia_loja_dia_visitante").on(t.lojaId, t.dia, t.visitante), index("visitas_dia_loja_visitante").on(t.lojaId, t.visitante)],
+);
+
+/** quantas vezes cada produto foi aberto no dia */
+export const produtoVisualizacoesDia = pgTable(
+  "produto_visualizacoes_dia",
+  {
+    id: serial("id").primaryKey(),
+    lojaId: integer("loja_id").notNull().references(() => lojas.id, { onDelete: "cascade" }),
+    dia: date("dia").notNull(),
+    produtoSlug: text("produto_slug").notNull(),
+    visualizacoes: integer("visualizacoes").notNull().default(1),
+  },
+  (t) => [uniqueIndex("produto_visualizacoes_loja_dia_produto").on(t.lojaId, t.dia, t.produtoSlug)],
+);

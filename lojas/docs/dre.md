@@ -163,3 +163,12 @@ Na ferramenta HTTP Request da Kira: método, URL (`https://painel.177-153-67-118
 12. Em **Ajustes → Custos das vendas**, mude o "Lucro desejado" de 10 para 20: a meta do painel sobe. Na BG, cadastre os custos fixos para a meta aparecer.
 13. Na **tabela de precificação** da Infinite, uma peça de custo R$ 10,50 mostra sugerido R$ 50,00, atacado metade do preço e consignado 20% a menos.
 14. Peça à Kira "como está a meta do mês?" (chama `GET /api/kira/meta`).
+
+
+## Acessos do site e relatório diário da Kira
+
+O site conta sozinho as visitas (sem Google Analytics): cada navegador ganha um número aleatório, sem nome, e-mail ou IP. Robôs e o dono logado no painel não contam. Os dados ficam 13 meses.
+
+- `POST /api/loja/{slug}/visita` — chamado por cada página da loja (componente `ContadorVisitas`).
+- `GET /api/kira/acessos?dia=AAAA-MM-DD` (padrão: ontem) — por loja: visitantes, novos, páginas, celular, de onde vieram (Instagram, Google, WhatsApp, Facebook, TikTok, outros sites, direto), os 5 produtos mais vistos, o caminho da compra (viu produto → carrinho → pagamento → pedido) e as vendas pagas do dia. `resumoTexto` traz o texto pronto para o Telegram.
+- No n8n, o fluxo "Kira — Relatório diário (site e Instagram)" junta isso com os números do Instagram e manda às 7h.

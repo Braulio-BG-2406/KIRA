@@ -113,6 +113,13 @@
       "when": 1796746850972,
       "tag": "0015_avaliacoes_kira",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796747503235,
+      "tag": "0016_acessos_do_site",
+      "breakpoints": true
     }
   ]
 }

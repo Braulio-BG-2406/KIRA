@@ -23,6 +23,7 @@ import { linhasDaDre } from "@/lib/dre-contas";
 import { avaliacoesParaAvisar, moderarAvaliacao, nomePublico } from "@/lib/avaliacoes";
 import { z } from "zod";
 import { formatarReais } from "@/lib/dinheiro";
+import { apagarAcessosAntigos, ontemSP, relatorioDeAcessos } from "@/lib/acessos";
 import type { Loja } from "@/db/schema";
 
 // API da Kira (n8n): leituras e o cadastro de produto. Valores em centavos.
@@ -147,6 +148,14 @@ export async function GET(req: Request, { params }: Ctx) {
     return Response.json({ lojas: await Promise.all(lojas.map((l) => dreParaKira(l, periodo))) });
   }
 
+  if (acao === "acessos") {
+    // relatório do site de um dia (padrão: ontem): visitantes, origem, mais vistos, caminho da compra e vendas
+    const pedido = url.searchParams.get("dia");
+    const dia = pedido && /^\d{4}-\d{2}-\d{2}$/.test(pedido) && !Number.isNaN(Date.parse(pedido)) ? pedido : ontemSP();
+    await apagarAcessosAntigos();
+    return Response.json(await relatorioDeAcessos(lojas, dia));
+  }
+
   if (acao === "avaliacoes") {
     // ?novas=1: as que a Kira ainda não avisou (e já marca como avisadas). Sem isso: só lista, sem marcar.
     const novas = url.searchParams.get("novas") === "1";
@@ -182,7 +191,7 @@ export async function GET(req: Request, { params }: Ctx) {
   }
 
   return Response.json(
-    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "meta", "avaliacoes", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST avaliacao", "POST manutencao"] },
+    { erro: "ação desconhecida", acoes: ["resumo", "pedidos", "estoque-baixo", "produtos", "divulgar", "clientes", "dre", "meta", "avaliacoes", "acessos", "POST produtos", "POST custo-produto", "POST despesa", "POST custos-fixos", "POST avaliacao", "POST manutencao"] },
     { status: 404 },
   );
 }

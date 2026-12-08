@@ -106,7 +106,9 @@ export async function GET(req: Request, { params }: Ctx) {
     const resultado = [];
     for (const l of lojas) {
       const cats = await categoriasDaLoja(l.id);
-      const lista = await listarVitrine({ lojaId: l.id, busca: q, destaque: !q, limite: 5 });
+      // sem busca: os destaques; loja sem nenhum destaque com estoque usa todos os produtos com estoque
+      let lista = await listarVitrine({ lojaId: l.id, busca: q, destaque: !q, limite: 20 });
+      if (!q && !lista.some((x) => x.estoqueTotal > 0)) lista = await listarVitrine({ lojaId: l.id, limite: 40 });
       for (const p of lista.filter((x) => x.estoqueTotal > 0)) {
         const link = `${urlDaLoja(l.slug)}/produto/${p.slug}`;
         resultado.push({
@@ -120,7 +122,7 @@ export async function GET(req: Request, { params }: Ctx) {
         });
       }
     }
-    return Response.json({ produtos: resultado, dica: q ? undefined : "sem ?q= vêm os destaques com estoque" });
+    return Response.json({ produtos: resultado, dica: q ? undefined : "sem ?q= vêm os destaques com estoque (ou, sem destaques, todos com estoque)" });
   }
 
   if (acao === "clientes") {

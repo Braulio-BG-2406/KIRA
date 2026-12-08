@@ -14,6 +14,8 @@ import { PessoasVendo } from "./PessoasVendo";
 import { InstagramNoSite } from "./InstagramNoSite";
 import type { InstagramNoSite as DadosInstagram } from "@/lib/instagram-site";
 import type { ResumoAvaliacoes } from "@/lib/avaliacoes";
+import type { CampanhaAtiva } from "@/lib/campanha";
+import { linkWhatsapp } from "@/lib/texto";
 
 type Props = {
   loja: Loja;
@@ -28,6 +30,9 @@ type Props = {
   videos?: VideoDaVitrine[];
   avaliacoes?: ResumoAvaliacoes;
   instagramPosts?: DadosInstagram;
+  /** campanha no prazo (ex.: Natal) e os produtos dela, do mais barato ao mais caro */
+  campanha?: CampanhaAtiva | null;
+  presentes?: ProdutoVitrine[];
 };
 
 function CartaoPainel({ painel, base, alto = false }: { painel: Painel; base: string; alto?: boolean }) {
@@ -58,7 +63,7 @@ const SERVICOS: { icone: ChaveIcone; titulo: string; texto: string }[] = [
 ];
 
 /** início escuro (Infinite e BG): abertura com foto, coleções em painéis, novidades, destaque largo e serviços */
-export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes, instagramPosts }: Props) {
+export function InicioJoalheria({ loja, base, visual, categorias, novidades, destaques, totalPecas, capa, videos = [], avaliacoes, instagramPosts, campanha, presentes = [] }: Props) {
   const abertura = visual.abertura;
   const icones = iconesDaLoja(loja.icones);
   const imagemAbertura = abertura?.imagem || capa;
@@ -101,6 +106,45 @@ export function InicioJoalheria({ loja, base, visual, categorias, novidades, des
           </div>
         </div>
       </section>
+
+      {/* campanha com data (ex.: Natal) */}
+      {campanha && (
+        <section id={campanha.id} className="mx-auto max-w-[1440px] scroll-mt-24 px-5 pt-16 sm:px-10">
+          <div className="painel-j relative overflow-hidden border-[#b89a67]/40 bg-[radial-gradient(circle_at_85%_15%,rgba(184,154,103,0.22),transparent_55%)] px-7 py-10 sm:px-12 sm:py-14">
+            <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+              <div>
+                <p className="sobrelinha-j">{campanha.sobrelinha}</p>
+                <h2 className="mt-3 max-w-xl font-titulo text-4xl leading-[1.05] text-[#f3efe6] sm:text-5xl">{campanha.titulo}</h2>
+                <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-[#c2bdb4]">{campanha.texto}</p>
+                {campanha.prazo && <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-[#c5a978]">{campanha.prazo}</p>}
+              </div>
+              <div className="flex flex-col gap-4 lg:items-end">
+                {campanha.cupomAtivo && (
+                  <p className="border border-dashed border-[#b89a67]/70 px-5 py-3 text-center text-[13px] text-[#f3efe6] lg:text-right">
+                    Cupom <span className="font-medium tracking-[0.2em] text-[#c5a978]">{campanha.cupomAtivo.codigo}</span>
+                    <span className="block text-[12px] text-[#c2bdb4]">{campanha.cupomAtivo.texto}</span>
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-3">
+                  <Link href={`${base}/catalogo?ordem=menor`} className="botao-ouro">
+                    Ver presentes <span aria-hidden>→</span>
+                  </Link>
+                  {loja.whatsapp && campanha.whatsapp && (
+                    <a href={linkWhatsapp(loja.whatsapp, campanha.whatsapp)} target="_blank" rel="noopener" className="inline-flex items-center border border-[#f3efe6]/30 px-5 py-3 text-[13px] uppercase tracking-[0.15em] text-[#f3efe6] transition hover:border-[#c5a978] hover:text-[#c5a978]">
+                      Ajuda para escolher
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+          {presentes.length > 0 && (
+            <div className="mt-6">
+              <CarrosselProdutos produtos={presentes} base={base} condicoes={loja} variante="joalheria" />
+            </div>
+          )}
+        </section>
+      )}
 
       {/* coleções */}
       <section id="colecoes" className="mx-auto max-w-[1440px] scroll-mt-24 px-5 pt-20 sm:px-10">

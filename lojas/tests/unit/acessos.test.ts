@@ -17,6 +17,8 @@ describe("regras dos acessos", () => {
     expect(origemDaVisita({ ua: IPHONE, ref: "https://l.instagram.com/?u=x" })).toBe("instagram");
     expect(origemDaVisita({ ua: IPHONE, ref: "https://www.google.com.br/" })).toBe("google");
     expect(origemDaVisita({ ua: IPHONE, utm: "whatsapp" })).toBe("whatsapp");
+    // link do anúncio vale mais que o navegador do Instagram
+    expect(origemDaVisita({ ua: IG_APP, utm: "anuncio" })).toBe("anuncio");
     expect(origemDaVisita({ ua: IPHONE, ref: "https://loja.com.br/produto/x", hostDaLoja: "loja.com.br" })).toBe("direto");
     expect(origemDaVisita({ ua: IPHONE, ref: "https://blog.qualquer.com/" })).toBe("outros_sites");
     expect(origemDaVisita({ ua: IPHONE })).toBe("direto");
@@ -123,5 +125,24 @@ describe("relatório de acessos", () => {
     expect(corpo.lojas[0].origens[0].origem).toBe("instagram");
     expect(corpo.resumoTexto).toMatch(/Site da Loja Teste/);
     void loja;
+  });
+});
+
+describe("campanha de Natal", () => {
+  it("só aparece no prazo e mostra o cupom só se ele estiver ativo", async () => {
+    const { campanhaAtiva, campanhaNoPrazo } = await import("@/lib/campanha");
+    const { cupons } = await import("@/db/schema");
+    const c = { id: "x", inicio: "2026-12-08", fim: "2026-12-24", sobrelinha: "", titulo: "", texto: "" };
+    expect(campanhaNoPrazo(c, "2026-12-07")).toBe(false);
+    expect(campanhaNoPrazo(c, "2026-12-24")).toBe(true);
+    expect(campanhaNoPrazo(c, "2026-12-25")).toBe(false);
+
+    const loja = await criarLoja("bg-imports");
+    const dia = new Date("2026-12-10T12:00:00-03:00");
+    expect((await campanhaAtiva(loja, dia))?.cupomAtivo).toBeNull();
+    await db.insert(cupons).values({ lojaId: loja.id, codigo: "NATAL", tipo: "percentual", valor: 10, minimoCentavos: 20000 });
+    expect((await campanhaAtiva(loja, dia))?.cupomAtivo).toEqual({ codigo: "NATAL", texto: expect.stringMatching(/10% de desconto em compras a partir de R\$\s?200,00/) });
+    expect(await campanhaAtiva(loja, new Date("2026-12-26T12:00:00-03:00"))).toBeNull();
+    expect(await campanhaAtiva(await criarLoja("infinite"), dia)).toBeNull();
   });
 });

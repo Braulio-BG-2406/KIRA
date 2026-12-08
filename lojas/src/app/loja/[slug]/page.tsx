@@ -13,6 +13,7 @@ import { videosVitrine } from "@/db/schema";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
 import { instagramDaLoja } from "@/lib/instagram-site";
 import { formatarReais } from "@/lib/dinheiro";
+import { campanhaAtiva } from "@/lib/campanha";
 import type { VideoDaVitrine } from "@/components/loja/VideosVitrine";
 
 const ORDENS = ["novidades", "menor", "maior"];
@@ -58,7 +59,26 @@ export default async function VitrineInicio({ params, searchParams }: { params: 
       .slice(0, 10);
     // sem banner próprio, a abertura mostra o produto disponível mais valioso (com foto)
     const capa = [...comFoto].sort((a, b) => b.precoMin - a.precoMin)[0]?.imagens[0];
-    return <InicioJoalheria loja={loja} base={base} visual={visualComFotos(visualDaLoja(slug), loja.vitrine)} categorias={colecoes} novidades={novidades} destaques={selecao} totalPecas={tudo.length} capa={capa} videos={videos} avaliacoes={avaliacoes} instagramPosts={instagramPosts} />;
+    const campanha = await campanhaAtiva(loja);
+    // presentes: disponíveis com foto, do mais barato ao mais caro
+    const presentes = campanha ? [...comFoto].sort((a, b) => a.precoMin - b.precoMin).slice(0, 10) : [];
+    return (
+      <InicioJoalheria
+        loja={loja}
+        base={base}
+        visual={visualComFotos(visualDaLoja(slug), loja.vitrine)}
+        categorias={colecoes}
+        novidades={novidades}
+        destaques={selecao}
+        totalPecas={tudo.length}
+        capa={capa}
+        videos={videos}
+        avaliacoes={avaliacoes}
+        instagramPosts={instagramPosts}
+        campanha={campanha}
+        presentes={presentes}
+      />
+    );
   }
 
   if (loja.tema === "relojoaria") {

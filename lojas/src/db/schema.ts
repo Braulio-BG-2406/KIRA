@@ -669,7 +669,7 @@ export const instagramPosts = pgTable(
 export type InstagramPost = typeof instagramPosts.$inferSelect;
 
 /** de onde o visitante chegou ao site (pelo link de origem, utm_source ou o navegador do app) */
-export type OrigemVisita = "instagram" | "facebook" | "google" | "whatsapp" | "tiktok" | "outros_sites" | "direto";
+export type OrigemVisita = "anuncio" | "instagram" | "facebook" | "google" | "whatsapp" | "tiktok" | "outros_sites" | "direto";
 
 /**
  * Acessos do site: uma linha por visitante por dia. O visitante é um número aleatório guardado no navegador

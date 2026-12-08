@@ -3,6 +3,7 @@ import type { OrigemVisita } from "@/db/schema";
 // Regras puras da contagem de acessos (sem banco), para testar fácil.
 
 export const NOMES_ORIGEM: Record<OrigemVisita, string> = {
+  anuncio: "anúncios pagos",
   instagram: "Instagram",
   facebook: "Facebook",
   google: "Google",
@@ -38,6 +39,7 @@ function hostDe(url: string | null | undefined): string | null {
 export function origemDaVisita(p: { utm?: string | null; ref?: string | null; ua?: string | null; hostDaLoja?: string | null }): OrigemVisita {
   const utm = (p.utm ?? "").toLowerCase();
   if (utm) {
+    if (/anuncio|^ads?$|paid|patrocin|cpc/.test(utm)) return "anuncio";
     if (/insta|^ig$/.test(utm)) return "instagram";
     if (/face|^fb$|meta/.test(utm)) return "facebook";
     if (/google|gads|adwords/.test(utm)) return "google";

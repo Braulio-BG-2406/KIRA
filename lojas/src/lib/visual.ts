@@ -26,6 +26,23 @@ export type VisualLoja = {
   fraseColecoes?: string;
   /** primeiro quadro de serviços no início (tema joalheria); padrão: banho de ouro da Infinite */
   servicoProduto?: { titulo: string; texto: string };
+  /** campanha com data (ex.: Natal): faixa no início do site só entre inicio e fim (AAAA-MM-DD, horário de SP) */
+  campanha?: Campanha;
+};
+
+export type Campanha = {
+  id: string;
+  inicio: string;
+  fim: string;
+  sobrelinha: string;
+  titulo: string;
+  texto: string;
+  /** frase curta sobre o prazo de entrega */
+  prazo?: string;
+  /** código de cupom: só aparece no site se existir e estiver ativo no painel (Cupons) */
+  cupom?: string;
+  /** abre o WhatsApp com esta mensagem */
+  whatsapp?: string;
 };
 
 const INFINITE: VisualLoja = {
@@ -79,6 +96,17 @@ const BG: VisualLoja = {
   todas: "Todos os modelos",
   fraseColecoes: "Relógios para cada momento do seu dia.",
   servicoProduto: { titulo: "Qualidade premium", texto: "Produtos importados, escolhidos a dedo." },
+  campanha: {
+    id: "natal-2026",
+    inicio: "2026-12-08",
+    fim: "2026-12-24",
+    sobrelinha: "Natal BG Imports",
+    titulo: "O presente que fica no pulso o ano inteiro",
+    texto: "Relógios a partir de R$ 229, com desconto no Pix e parcelamento no cartão. Escolha o seu e a gente ajuda a acertar no presente.",
+    prazo: "Envio no próximo dia útil. Para chegar antes do Natal, peça até 17/12.",
+    cupom: "NATAL",
+    whatsapp: "Olá! Quero ajuda para escolher um relógio de presente de Natal.",
+  },
   app: {
     nomeCurto: "BG Imports",
     descricao: "BG Imports: relógios e acessórios, coleções e seus pedidos na tela inicial.",

@@ -8,5 +8,6 @@ export function rastreamentoSeguro(r: Rastreamento | null | undefined): Rastream
     googleAnalytics: ok(r?.googleAnalytics, /^G-[A-Z0-9]{4,20}$/),
     metaVerificacao: ok(r?.metaVerificacao, /^[a-z0-9]{10,60}$/),
     metaPixel: ok(r?.metaPixel, /^\d{6,20}$/),
+    tiktokPixel: ok(r?.tiktokPixel?.toUpperCase(), /^[A-Z0-9]{10,40}$/),
   };
 }

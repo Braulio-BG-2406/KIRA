@@ -150,6 +150,27 @@ export default async function Canais({ searchParams }: { searchParams: Promise<{
             </form>
           </div>
         </Cartao>
+
+        <Cartao titulo="TikTok">
+          <div className="space-y-4">
+            <Passos
+              itens={[
+                <>No <a className="underline" href="https://ads.tiktok.com" target="_blank" rel="noopener">TikTok Ads Manager</a>: Ferramentas → Eventos → Eventos da Web → Configurar → &quot;Pixel do TikTok&quot; → &quot;Instalar manualmente&quot;. Copie o ID do Pixel (letras e números, em maiúsculas).</>,
+                <>Cole o ID abaixo e salve. O site passa a avisar o TikTok de cada visita e de cada compra (evento &quot;CompletePayment&quot;), para o anúncio aprender quem compra.</>,
+                <>No link da bio e nos anúncios, use o endereço do site com <code>?utm_source=tiktok</code> no fim: o relatório diário da Kira separa quem veio do TikTok.</>,
+              ]}
+            />
+            <form action={acaoRastreamento} className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="rotulo">Pixel do TikTok (ID)</span>
+                <input name="tiktokPixel" defaultValue={r.tiktokPixel ?? ""} placeholder="ex.: C1ABC2DEF3GHI4JK5LMN" className="campo" />
+              </label>
+              <div className="sm:col-span-2">
+                <Enviar className="botao-secundario">Salvar código do TikTok</Enviar>
+              </div>
+            </form>
+          </div>
+        </Cartao>
       </div>
     </>
   );

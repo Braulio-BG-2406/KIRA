@@ -36,7 +36,7 @@ export async function acaoRastreamento(fd: FormData) {
   const { loja } = await contexto();
   await executar("/admin/canais", async () => {
     const atual = loja.rastreamento ?? {};
-    const campos = ["googleVerificacao", "googleAnalytics", "metaVerificacao", "metaPixel"] as const;
+    const campos = ["googleVerificacao", "googleAnalytics", "metaVerificacao", "metaPixel", "tiktokPixel"] as const;
     const novo = { ...atual };
     for (const c of campos) if (fd.has(c)) novo[c] = texto(fd, c) || undefined;
     // a meta tag do Google costuma ser colada inteira: guarda só o código
@@ -44,6 +44,10 @@ export async function acaoRastreamento(fd: FormData) {
       const m = novo[c]?.match(/content=["']([^"']+)["']/);
       if (m) novo[c] = m[1];
     }
+    // o código do TikTok às vezes é colado com o trecho do script: guarda só o ID
+    const tt = novo.tiktokPixel?.match(/ttq\.load\(\s*['"]([A-Za-z0-9]+)['"]/);
+    if (tt) novo.tiktokPixel = tt[1];
+    if (novo.tiktokPixel) novo.tiktokPixel = novo.tiktokPixel.trim().toUpperCase();
     await db.update(lojas).set({ rastreamento: novo }).where(eq(lojas.id, loja.id));
   }, "Códigos salvos.");
 }

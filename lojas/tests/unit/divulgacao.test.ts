@@ -82,7 +82,11 @@ describe("divulgação", () => {
       metaPixel: "1234567890",
       googleVerificacao: undefined,
       metaVerificacao: undefined,
+      tiktokPixel: undefined,
     });
+    // TikTok: só letras e números (vira maiúsculo); nada que feche o script
+    expect(rastreamentoSeguro({ tiktokPixel: "c1abc2def3ghi4jk5lmn" }).tiktokPixel).toBe("C1ABC2DEF3GHI4JK5LMN");
+    expect(rastreamentoSeguro({ tiktokPixel: "C1ABC');alert(1)//" }).tiktokPixel).toBeUndefined();
   });
 });
 

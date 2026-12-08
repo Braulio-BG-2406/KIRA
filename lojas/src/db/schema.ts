@@ -81,12 +81,13 @@ export type TemaLoja = "elegante" | "moderno" | "relojoaria" | "joalheria";
 
 export type Especificacao = { nome: string; valor: string };
 
-/** códigos de verificação e de medição de Google e Meta (Instagram/Facebook) */
+/** códigos de verificação e de medição de Google, Meta (Instagram/Facebook) e TikTok */
 export type Rastreamento = {
   googleVerificacao?: string;
   googleAnalytics?: string;
   metaVerificacao?: string;
   metaPixel?: string;
+  tiktokPixel?: string;
 };
 
 export const lojas = pgTable("lojas", {

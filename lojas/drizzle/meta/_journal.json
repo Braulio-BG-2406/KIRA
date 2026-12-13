@@ -1,0 +1,104 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792001439374,
+      "tag": "0000_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792017306524,
+      "tag": "0001_bg_imports_e_campos_de_produto",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792018290218,
+      "tag": "0002_canais_de_venda",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794092223858,
+      "tag": "0003_infinite_joalheria",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796471092164,
+      "tag": "0004_pagamento_no_painel",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796477382236,
+      "tag": "0005_bg_tema_escuro",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796485478052,
+      "tag": "0006_codigos_dos_canais",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796507889943,
+      "tag": "0007_avaliacoes_e_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796508972194,
+      "tag": "0008_instagram_no_site",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796513359254,
+      "tag": "0009_icones_da_loja",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796516770933,
+      "tag": "0010_fotos_da_vitrine",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796557396286,
+      "tag": "0011_foto_da_variacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796661396940,
+      "tag": "0012_conta_do_cliente",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797161974904,
+      "tag": "0013_leis_do_consumidor",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+@import "tailwindcss";
+
+@theme {
+  --color-areia: #f4f1ec;
+  --color-areia-escura: #e9e4dc;
+}
+
+@theme inline {
+  --color-marca: var(--cor-primaria, #1f2937);
+  --color-destaque: var(--cor-destaque, #b08d57);
+  --font-titulo: var(--fonte-titulo, Georgia, "Times New Roman", serif);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* elegante (Infinite): títulos em serifa de alto contraste */
+[data-tema="elegante"] {
+  --fonte-titulo: "Playfair Display Variable", Georgia, "Times New Roman", serif;
+}
+[data-tema="elegante"] .font-titulo {
+  font-weight: 400;
+}
+
+/* moderno: títulos sem serifa, em caixa alta */
+[data-tema="moderno"] {
+  --fonte-titulo: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+}
+[data-tema="moderno"] .font-titulo {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* relojoaria (BG): claro, letra fina em tamanho grande e muito espaço, como as grandes relojoarias */
+[data-tema="relojoaria"] {
+  --fonte-titulo: "Jost Variable", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Jost Variable", ui-sans-serif, system-ui, sans-serif;
+  color: #1a1a1a;
+}
+[data-tema="relojoaria"] .font-titulo {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+/* cores das peças comuns a vários temas (catálogo em páginas e páginas institucionais).
+   Padrão claro; cada tema troca o que precisar. */
+:root {
+  --v-fundo: #ffffff;
+  --v-superficie: #f5f5f4;
+  --v-texto: #1c1917;
+  --v-suave: #57534e;
+  --v-apagado: #8a8580;
+  --v-linha: #e7e5e4;
+  --v-borda-painel: transparent;
+  --v-acento: var(--cor-primaria, #1f2937);
+  --v-acento-hover: #000000;
+  --v-acento-texto: #ffffff;
+  --v-chip-ativo-borda: var(--cor-primaria, #1f2937);
+  --v-chip-ativo-fundo: var(--cor-primaria, #1f2937);
+  --v-chip-ativo-texto: #ffffff;
+  --v-raio: 12px;
+  --v-raio-botao: 8px;
+}
+[data-tema="relojoaria"] {
+  --v-fundo: #ffffff;
+  --v-superficie: #f4f1ec;
+  --v-texto: #1a1a1a;
+  --v-suave: #57534e;
+  --v-apagado: #8a8580;
+  --v-linha: #e7e2da;
+  --v-acento: #141414;
+  --v-acento-hover: #000000;
+  --v-chip-ativo-borda: #141414;
+  --v-chip-ativo-fundo: #141414;
+  --v-raio: 0px;
+  --v-raio-botao: 9999px;
+}
+[data-tema="joalheria"] {
+  --v-fundo: #0b0b0c;
+  --v-superficie: #141414;
+  --v-texto: #f3efe6;
+  --v-suave: #c2bdb4;
+  --v-apagado: #8a857c;
+  --v-linha: #30302d;
+  --v-borda-painel: #f3efe61a;
+  --v-acento: #b89a67;
+  --v-acento-hover: #c5a978;
+  --v-acento-texto: #16130e;
+  --v-chip-ativo-borda: #b89a67;
+  --v-chip-ativo-fundo: rgb(184 154 103 / 0.12);
+  --v-chip-ativo-texto: #f3efe6;
+  --v-raio: 16px;
+  --v-raio-botao: 10px;
+}
+
+/* joalheria (Infinite): fundo quase preto, dourado e marfim, Cormorant Garamond nos títulos e DM Sans no texto */
+[data-tema="joalheria"] {
+  --fonte-titulo: "Cormorant Garamond Variable", Georgia, "Times New Roman", serif;
+  --j-fundo: #0b0b0c;
+  --j-superficie: #141414;
+  --j-superficie-2: #1c1c1c;
+  --j-texto: #f3efe6;
+  --j-suave: #c2bdb4;
+  --j-apagado: #8a857c;
+  --j-linha: #30302d;
+  --j-ouro: #b89a67;
+  --j-ouro-claro: #c5a978;
+  font-family: "DM Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  background: var(--j-fundo);
+  color: var(--j-texto);
+  color-scheme: dark;
+}
+[data-tema="joalheria"] .font-titulo {
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+body:has([data-tema="joalheria"]) {
+  background: #0b0b0c;
+}
+/* sacola, checkout, pedido e busca usam as classes claras do tema padrão: aqui elas viram escuras */
+[data-tema="joalheria"] main :is(.bg-white, .bg-stone-50, .bg-stone-100, .bg-green-50, .bg-amber-50) {
+  background-color: var(--j-superficie);
+}
+[data-tema="joalheria"] main :is(.text-stone-900, .text-stone-800, .text-stone-950, .text-marca, .text-stone-700) {
+  color: var(--j-texto);
+}
+[data-tema="joalheria"] main :is(.text-stone-600, .text-stone-500, .text-stone-400) {
+  color: var(--j-suave);
+}
+[data-tema="joalheria"] main :is(.text-green-700, .text-green-800) {
+  color: #9bc59d;
+}
+[data-tema="joalheria"] main :is(.border-stone-100, .border-stone-200, .border-stone-300, .border-green-200, .divide-stone-200 > *) {
+  border-color: var(--j-linha);
+}
+[data-tema="joalheria"] main :is(a.bg-marca, button.bg-marca, .botao-primario) {
+  background: var(--j-ouro);
+  color: #16130e;
+  border-radius: 10px;
+}
+[data-tema="joalheria"] main :is(a.bg-marca, button.bg-marca, .botao-primario):hover {
+  background: var(--j-ouro-claro);
+}
+[data-tema="joalheria"] main .has-checked\:border-marca:has(:checked) {
+  border-color: var(--j-ouro);
+}
+[data-tema="joalheria"] .campo {
+  background: var(--j-fundo);
+  border-color: var(--j-linha);
+  color: var(--j-texto);
+  border-radius: 10px;
+}
+[data-tema="joalheria"] .campo:focus {
+  border-color: var(--j-ouro);
+  --tw-ring-color: rgb(184 154 103 / 0.25);
+}
+[data-tema="joalheria"] .rotulo {
+  color: var(--j-suave);
+}
+
+/* produto sem foto: letra no tema claro, desenho de relógio na relojoaria */
+.vazio-relogio {
+  display: none;
+}
+[data-tema="relojoaria"] .vazio-relogio {
+  display: block;
+}
+[data-tema="relojoaria"] .vazio-letra {
+  display: none;
+}
+[data-tema="joalheria"] .vazio-fundo {
+  background: radial-gradient(circle at 50% 40%, #232220, #141414 70%);
+}
+[data-tema="relojoaria"] .vazio-fundo {
+  background: var(--color-areia);
+}
+
+body {
+  background: #fff;
+  color: #1c1917;
+}
+
+/* campos padrão do painel e do checkout */
+@utility campo {
+  @apply w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-500 focus:ring-2 focus:ring-stone-200;
+}
+@utility rotulo {
+  @apply mb-1 block text-xs font-medium text-stone-600;
+}
+@utility botao {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility botao-primario {
+  @apply botao bg-stone-900 text-white hover:bg-stone-700;
+}
+@utility botao-secundario {
+  @apply botao border border-stone-300 bg-white text-stone-800 hover:bg-stone-50;
+}
+@utility botao-perigo {
+  @apply botao border border-red-200 bg-white text-red-700 hover:bg-red-50;
+}
+
+/* peças do tema relojoaria */
+@utility sobrelinha {
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+@utility pilula {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-8 py-3.5 text-[13px] tracking-[0.06em] transition duration-300 disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility pilula-escura {
+  @apply pilula bg-[#141414] text-white hover:bg-black;
+}
+@utility pilula-clara {
+  @apply pilula border border-current hover:bg-white hover:text-[#141414];
+}
+@utility link-seta {
+  @apply inline-flex items-center gap-2 border-b border-current pb-0.5 text-[13px] tracking-[0.06em] transition hover:gap-3;
+}
+@utility sem-barra {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* relojoaria: botões principais arredondados também no carrinho e no checkout */
+[data-tema="relojoaria"] main a.bg-marca,
+[data-tema="relojoaria"] main button.bg-marca {
+  border-radius: 9999px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+/* peças do tema joalheria */
+@utility painel-j {
+  border: 1px solid #f3efe61a;
+  border-radius: 16px;
+  background: #141414;
+}
+@utility botao-ouro {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#b89a67] px-5 py-3 text-sm font-medium text-[#16130e] transition hover:bg-[#c5a978] active:bg-[#a98a58] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility botao-contorno {
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#30302d] px-5 py-3 text-sm font-medium text-[#f3efe6] transition hover:border-[#f3efe6]/60 hover:bg-[#141414] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility sobrelinha-j {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #c2bdb4;
+}
+
+/* peças comuns (usam as cores --v-* do tema) */
+@utility cartao-v {
+  border: 1px solid var(--v-borda-painel);
+  border-radius: var(--v-raio);
+  background: var(--v-superficie);
+}
+@utility chip-v {
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid var(--v-linha);
+  padding: 6px 16px;
+  font-size: 13px;
+  color: var(--v-suave);
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+  &:hover {
+    color: var(--v-texto);
+    border-color: var(--v-apagado);
+  }
+  &[data-ativo="true"] {
+    border-color: var(--v-chip-ativo-borda);
+    background: var(--v-chip-ativo-fundo);
+    color: var(--v-chip-ativo-texto);
+  }
+}
+@utility botao-v {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium transition;
+  border-radius: var(--v-raio-botao);
+  background: var(--v-acento);
+  color: var(--v-acento-texto);
+  &:hover {
+    background: var(--v-acento-hover);
+  }
+}
+@utility botao-v-contorno {
+  @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium transition;
+  border-radius: var(--v-raio-botao);
+  border: 1px solid var(--v-linha);
+  color: var(--v-texto);
+  &:hover {
+    border-color: var(--v-texto);
+  }
+}
+@utility sobrelinha-v {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--v-apagado);
+}

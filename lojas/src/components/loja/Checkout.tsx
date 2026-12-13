@@ -29,6 +29,8 @@ export function Checkout({
   descontoPixPct = 0,
   conta = null,
   privacidade = null,
+  termos = null,
+  troca = null,
 }: {
   slug: string;
   base: string;
@@ -36,6 +38,8 @@ export function Checkout({
   descontoPixPct?: number;
   conta?: ContaNoCheckout | null;
   privacidade?: string | null;
+  termos?: string | null;
+  troca?: string | null;
 }) {
   const router = useRouter();
   const { validas, subtotal, carregando, vazio } = useItensDoCarrinho(slug);
@@ -433,6 +437,26 @@ export function Checkout({
             {erro}
           </p>
         )}
+        <p className="text-xs leading-relaxed text-stone-500">
+          Ao fechar o pedido, você concorda com os{" "}
+          {termos ? (
+            <Link href={termos} target="_blank" className="underline">
+              termos de compra
+            </Link>
+          ) : (
+            "termos de compra"
+          )}
+          . Você pode desistir em até 7 dias depois de receber, com reembolso integral (Código de Defesa do Consumidor, art. 49)
+          {troca ? (
+            <>
+              {" "}
+              <Link href={troca} target="_blank" className="underline">
+                veja como
+              </Link>
+            </>
+          ) : null}
+          .
+        </p>
         <button
           type="submit"
           disabled={enviando || carregando || validas.length === 0 || pagamentos.length === 0}

@@ -61,6 +61,9 @@ export type ConfigIcones = {
   imagens?: Partial<Record<ChaveIcone, string>>;
 };
 
+/** quem vende: obrigatório no site pelo Decreto 7.962/2013 (comércio eletrônico) */
+export type DadosEmpresa = { razao?: string; documento?: string; endereco?: string };
+
 export type Entrega = {
   metodo: "retirada" | "entrega";
   descricao: string;
@@ -118,6 +121,8 @@ export const lojas = pgTable("lojas", {
   /** cores e imagens dos botões de ícone da vitrine (escolhidas no painel) */
   icones: jsonb("icones").$type<ConfigIcones>().notNull().default({}),
   vitrine: jsonb("vitrine").$type<ConfigVitrine>().notNull().default({}),
+  /** razão social, CNPJ (ou CPF) e endereço de quem vende, mostrados no rodapé */
+  empresa: jsonb("empresa").$type<DadosEmpresa>().notNull().default({}),
   criadoEm: criadoEm(),
 });
 
@@ -267,6 +272,9 @@ export const pedidos = pgTable(
     mpPreferenciaId: text("mp_preferencia_id"),
     mpPagamentoId: text("mp_pagamento_id"),
     pagoEm: timestamp("pago_em", { withTimezone: true }),
+    /** quando o cliente pediu para desistir da compra pelo site (CDC art. 49) */
+    arrependimentoEm: timestamp("arrependimento_em", { withTimezone: true }),
+    arrependimentoMotivo: text("arrependimento_motivo"),
     criadoEm: criadoEm(),
     atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
   },

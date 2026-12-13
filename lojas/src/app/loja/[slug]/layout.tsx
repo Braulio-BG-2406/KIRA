@@ -14,7 +14,8 @@ import { paginasDaLoja } from "@/lib/paginas";
 import { RegistrarApp } from "@/components/loja/RegistrarApp";
 import { palavrasDoTema } from "@/components/loja/CatalogoPaginado";
 import { formatarReais } from "@/lib/dinheiro";
-import { Rastreamento } from "@/components/loja/Rastreamento";
+import { BotaoCookies, Rastreamento } from "@/components/loja/Rastreamento";
+import { empresaDaLoja, empresaEmUmaLinha } from "@/lib/empresa";
 import { rastreamentoSeguro } from "@/lib/rastreamento";
 import { tokenMercadoPago } from "@/lib/mercadopago";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
@@ -63,6 +64,8 @@ export default async function LayoutLoja({ children, params }: Props) {
   const visual = visualDaLoja(slug);
   const paginas = paginasDaLoja(slug);
   const linksPaginas = (grupo: "institucional" | "ajuda") => paginas.filter((p) => p.grupo === grupo).map((p) => ({ nome: p.titulo, href: `/${p.slug}` }));
+  const empresa = empresaEmUmaLinha(empresaDaLoja(loja));
+  const privacidade = paginas.some((p) => p.slug === "privacidade") ? `${base}/privacidade` : null;
   const gratis = loja.frete.entrega.ativo ? loja.frete.entrega.gratisAcimaCentavos : null;
   const avisos = [
     gratis != null ? `Frete grátis acima de ${formatarReais(gratis)}` : "Enviamos para todo o Brasil",
@@ -73,7 +76,7 @@ export default async function LayoutLoja({ children, params }: Props) {
 
   return (
     <div style={estilo} data-tema={loja.tema} className="flex min-h-screen flex-col">
-      <Rastreamento r={rastreamentoSeguro(loja.rastreamento)} />
+      <Rastreamento r={rastreamentoSeguro(loja.rastreamento)} privacidade={privacidade} />
       {visual.app && <RegistrarApp />}
       {joalheria ? (
         <CabecalhoJoalheria
@@ -154,7 +157,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           whatsapp={loja.whatsapp ? linkWhatsapp(loja.whatsapp) : null}
           instagram={instagram ?? null}
           email={loja.email}
-          empresa={visual.empresa}
+          empresa={empresa}
           cartao={!!mp}
           pix={!!mp || !!loja.pixChave}
           parcelas={loja.parcelasSemJuros}
@@ -172,6 +175,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           email={loja.email}
           parcelas={loja.parcelasSemJuros}
           paginas={paginas.map((p) => ({ nome: p.titulo, href: `/${p.slug}` }))}
+          empresa={empresa}
         />
       ) : (
         <footer className="mt-16 bg-marca text-white/80">
@@ -204,8 +208,9 @@ export default async function LayoutLoja({ children, params }: Props) {
               </Link>
             </div>
           </div>
-          <p className="border-t border-white/10 py-4 text-center text-xs text-white/50">
-            © {new Date().getFullYear()} {loja.nome}
+          <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">
+            {empresa || loja.nome}
+            {loja.email ? ` · ${loja.email}` : ""} · © {new Date().getFullYear()} · <BotaoCookies />
           </p>
         </footer>
       )}

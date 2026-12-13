@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { clientes, pedidoItens, pedidos, produtos, variantes, type Loja } from "@/db/schema";
 import { inicioDoDiaSP, inicioDoMesSP } from "./datas";
@@ -61,6 +61,16 @@ export async function pedidosRecentes(lojaId: number, status: string[], limite =
     .where(and(eq(pedidos.lojaId, lojaId), inArray(pedidos.status, status as never[])))
     .orderBy(desc(pedidos.criadoEm))
     .limit(limite);
+}
+
+/** pedidos em que o cliente pediu para desistir (direito de arrependimento) e que a loja ainda não cancelou */
+export async function desistenciasAbertas(lojaId: number) {
+  return db
+    .select({ id: pedidos.id, numero: pedidos.numero, arrependimentoEm: pedidos.arrependimentoEm })
+    .from(pedidos)
+    .where(and(eq(pedidos.lojaId, lojaId), isNotNull(pedidos.arrependimentoEm), ne(pedidos.status, "cancelado")))
+    .orderBy(desc(pedidos.arrependimentoEm))
+    .limit(20);
 }
 
 export async function resumoDaLoja(loja: Loja, agora = new Date()) {

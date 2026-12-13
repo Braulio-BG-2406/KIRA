@@ -16,6 +16,7 @@ import { GuardarPedido } from "@/components/loja/MeusPedidos";
 import { FormAvaliacao } from "@/components/loja/FormAvaliacao";
 import { avaliacaoDoPedido, avaliarPedido, pedidoPodeSerAvaliado } from "@/lib/avaliacoes";
 import { ErroNegocio } from "@/lib/erros";
+import { dataDeEntrega, podeDesistir, protocoloArrependimento, registrarArrependimento, PRAZO_ARREPENDIMENTO_DIAS } from "@/lib/arrependimento";
 
 export const metadata = { title: "Seu pedido", robots: { index: false } };
 
@@ -26,7 +27,7 @@ export default async function PaginaPedido({
   searchParams,
 }: {
   params: Promise<{ slug: string; codigo: string }>;
-  searchParams: Promise<{ erro?: string; avaliacao?: string }>;
+  searchParams: Promise<{ erro?: string; avaliacao?: string; desistir?: string }>;
 }) {
   const { slug, codigo } = await params;
   const sp = await searchParams;
@@ -34,11 +35,29 @@ export default async function PaginaPedido({
   if (!loja) notFound();
   const [pedido] = await db.select().from(pedidos).where(and(eq(pedidos.lojaId, loja.id), eq(pedidos.codigo, codigo.toUpperCase())));
   if (!pedido) notFound();
-  const [itens, historico, avaliacao] = await Promise.all([
+  const [itens, historico, avaliacao, entregueEm] = await Promise.all([
     db.select().from(pedidoItens).where(eq(pedidoItens.pedidoId, pedido.id)).orderBy(asc(pedidoItens.id)),
     db.select().from(pedidoHistorico).where(eq(pedidoHistorico.pedidoId, pedido.id)).orderBy(asc(pedidoHistorico.id)),
     avaliacaoDoPedido(pedido.id),
+    dataDeEntrega(pedido.id),
   ]);
+  const desistivel = podeDesistir(pedido, entregueEm);
+
+  async function acaoDesistir(fd: FormData) {
+    "use server";
+    const loja = await buscarLoja(slug);
+    if (!loja) notFound();
+    const cod = String(fd.get("codigo") ?? "");
+    let resultado = "ok";
+    try {
+      if (fd.get("confirmo") !== "sim") throw new ErroNegocio("Marque a confirmação para desistir da compra.");
+      await registrarArrependimento(loja.id, cod, String(fd.get("motivo") ?? ""));
+    } catch (e) {
+      if (!(e instanceof ErroNegocio)) throw e;
+      resultado = e.message;
+    }
+    redirect(`${await baseDaLoja(slug)}/pedido/${encodeURIComponent(cod.toUpperCase())}?desistir=${encodeURIComponent(resultado)}#desistir`);
+  }
   const base = await baseDaLoja(slug);
 
   async function acaoAvaliar(fd: FormData) {
@@ -169,6 +188,39 @@ export default async function PaginaPedido({
         </section>
       )}
 
+      {pedido.arrependimentoEm ? (
+        <section id="desistir" className="mt-8 scroll-mt-24 rounded-xl border border-stone-200 p-6" role="status">
+          <h2 className="font-medium">Recebemos seu pedido de desistência</h2>
+          <p className="mt-1 text-sm text-stone-600">
+            Em {formatarDataHora(pedido.arrependimentoEm)} · protocolo <strong className="font-mono">{protocoloArrependimento(pedido)}</strong>. A loja vai falar com você para combinar a
+            devolução, sem custo, e o reembolso integral do valor pago, inclusive o frete.
+          </p>
+        </section>
+      ) : (
+        desistivel && (
+          <details id="desistir" className="mt-8 scroll-mt-24 rounded-xl border border-stone-200 p-6" open={!!sp.desistir}>
+            <summary className="cursor-pointer text-sm font-medium">Desistir da compra (direito de arrependimento)</summary>
+            <form action={acaoDesistir} className="mt-4 space-y-3 text-sm">
+              <input type="hidden" name="codigo" value={pedido.codigo} />
+              <p className="text-stone-600">
+                Você pode desistir em até {PRAZO_ARREPENDIMENTO_DIAS} dias depois de receber, sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49). A devolução não tem custo e
+                o valor pago volta inteiro, inclusive o frete.
+              </p>
+              {sp.desistir && sp.desistir !== "ok" && <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800">{sp.desistir}</p>}
+              <label className="block">
+                <span className="rotulo">Quer contar o motivo? (opcional)</span>
+                <textarea name="motivo" rows={2} maxLength={500} className="campo" />
+              </label>
+              <label className="flex items-start gap-2 text-stone-600">
+                <input type="checkbox" name="confirmo" value="sim" required className="mt-1" />
+                Quero desistir desta compra.
+              </label>
+              <button className="botao-secundario">Enviar pedido de desistência</button>
+            </form>
+          </details>
+        )
+      )}
+
       <section className="mt-10">
         <h2 className="mb-3 font-medium">Itens</h2>
         <ul className="divide-y divide-stone-200 border-y border-stone-200 text-sm">
@@ -206,6 +258,7 @@ export default async function PaginaPedido({
                 {NOMES_STATUS[h.status]}
                 {/* as outras notas são internas da loja */}
                 {h.status === "enviado" && h.nota && <span className="block text-stone-500">{h.nota}</span>}
+                {h.nota?.startsWith("Cliente pediu pelo site para desistir") && <span className="block text-stone-500">Pedido de desistência recebido.</span>}
               </span>
             </li>
           ))}

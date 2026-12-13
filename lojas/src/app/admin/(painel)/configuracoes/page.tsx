@@ -11,6 +11,7 @@ import { Enviar } from "@/components/admin/Botoes";
 import { BotaoIcone } from "@/components/loja/BotaoIcone";
 import { bandeiras } from "@/components/loja/SelosConfianca";
 import { CHAVES_ICONE, iconesDaLoja, varsDosIcones } from "@/lib/icones";
+import { empresaDaLoja, faltaNaEmpresa } from "@/lib/empresa";
 import { fotosDaVitrine } from "@/lib/vitrine-fotos";
 import { visualDaLoja } from "@/lib/visual";
 import { acaoFotosVitrine, acaoIcones, acaoLogo, acaoMercadoPago, acaoNovaLoja, acaoNovoUsuario, acaoSalvarLoja, acaoTrocarSenha } from "./acoes";
@@ -28,12 +29,19 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const f = loja.frete;
   const ic = iconesDaLoja(loja.icones);
   const b = bandeiras(!ic.cartoesColoridos);
+  const empresa = empresaDaLoja(loja);
+  const falta = faltaNaEmpresa(empresa, loja.email);
   const porUF = Object.entries(f.entrega.porUF).map(([uf, v]) => `${uf}=${reaisParaCampo(v)}`).join("\n");
 
   return (
     <>
       <Cabecalho titulo="Configurações" />
       <Aviso ok={sp.ok} erro={sp.erro} />
+      {falta.length > 0 && (
+        <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+          A lei exige que o site mostre quem vende. Falta preencher em Loja → Quem vende: {falta.join(", ")}.
+        </p>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <form action={acaoSalvarLoja} className="space-y-6">
           <Cartao titulo="Loja">
@@ -54,6 +62,16 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
               <label className="block"><span className="rotulo">WhatsApp (com DDD)</span><input name="whatsapp" defaultValue={loja.whatsapp ?? ""} className="campo" inputMode="tel" /></label>
               <label className="block"><span className="rotulo">Instagram</span><input name="instagram" defaultValue={loja.instagram ?? ""} placeholder="@sualoja" className="campo" /></label>
               <label className="block sm:col-span-2"><span className="rotulo">E-mail de contato</span><input name="email" type="email" defaultValue={loja.email ?? ""} className="campo" /></label>
+            </div>
+            <div className="mt-5 border-t border-stone-100 pt-4">
+              <p className="text-sm font-medium">Quem vende (aparece no rodapé do site)</p>
+              <p className="mt-1 text-xs text-stone-500">Obrigatório por lei em loja virtual (Decreto 7.962/2013): nome da empresa, CNPJ (ou CPF de quem vende), endereço e e-mail.</p>
+              {falta.length > 0 && <p className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800">Falta preencher: {falta.join(", ")}.</p>}
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block"><span className="rotulo">Razão social (ou nome completo)</span><input name="empresaRazao" defaultValue={empresa.razao} className="campo" /></label>
+                <label className="block"><span className="rotulo">CNPJ ou CPF</span><input name="empresaDocumento" defaultValue={empresa.documento} className="campo" inputMode="numeric" /></label>
+                <label className="block sm:col-span-2"><span className="rotulo">Endereço completo (rua, número, bairro, cidade/UF, CEP)</span><input name="empresaEndereco" defaultValue={empresa.endereco} className="campo" /></label>
+              </div>
             </div>
             <p className="mt-3 text-xs text-stone-500">Endereço da vitrine: <a href={urlDaLoja(loja.slug)} target="_blank" rel="noopener" className="underline">{urlDaLoja(loja.slug)}</a></p>
           </Cartao>

@@ -516,3 +516,39 @@ test("conta do cliente: ícone no cabeçalho e item no menu do celular", async (
   await expect(page.getByRole("dialog").getByRole("link", { name: "Minha conta" })).toBeVisible();
   await ctx.close();
 });
+
+test("leis do consumidor: quem vende no rodapé, aviso de desistência no checkout e botão de arrependimento no pedido", async ({ page }) => {
+  // Infinite: razão social, CNPJ e endereço no rodapé de todas as páginas
+  await page.goto("/loja/infinite");
+  await expect(page.getByRole("contentinfo")).toContainText("CNPJ 53.930.694/0001-22");
+
+  // BG ainda sem dados da empresa: o painel avisa
+  await entrarNoPainel(page);
+  await page.context().addCookies([{ name: "loja_painel", value: "bg-imports", url: "http://localhost:3200" }]);
+  await page.goto("/admin/configuracoes");
+  await expect(page.getByText(/A lei exige que o site mostre quem vende/)).toBeVisible();
+
+  // compra no site e desiste pelo próprio pedido
+  await page.goto("/loja/bg-imports/produto/pulseira-couro-cores");
+  await page.getByRole("button", { name: "Marrom" }).click();
+  await page.getByRole("button", { name: "Comprar agora" }).click();
+  await page.waitForURL(/\/checkout$/);
+  await expect(page.getByText(/desistir em até 7 dias/)).toBeVisible();
+  await page.getByRole("textbox", { name: "Nome completo", exact: true }).fill("Carla Desiste");
+  await page.getByRole("textbox", { name: "E-mail", exact: true }).fill("carla@teste.com");
+  await page.getByRole("textbox", { name: "WhatsApp", exact: true }).fill("(31) 95555-4444");
+  await page.getByRole("radio", { name: /Retirar/ }).check();
+  await page.getByRole("radio", { name: /Pix com 5% de desconto/ }).check();
+  await page.getByRole("button", { name: "Fechar pedido" }).click();
+  await page.waitForURL(/\/pedido\/[A-Z0-9]+$/);
+  await page.getByText("Desistir da compra (direito de arrependimento)").click();
+  await page.getByLabel("Quer contar o motivo? (opcional)").fill("Mudei de ideia");
+  await page.getByRole("checkbox", { name: "Quero desistir desta compra." }).check();
+  await page.getByRole("button", { name: "Enviar pedido de desistência" }).click();
+  await expect(page.getByRole("heading", { name: "Recebemos seu pedido de desistência" })).toBeVisible();
+  await expect(page.getByText(/ARR-\d+-\d{8}/)).toBeVisible();
+
+  // a loja vê no painel
+  await page.goto("/admin");
+  await expect(page.getByText(/Cliente pediu para desistir da compra/)).toBeVisible();
+});

@@ -64,6 +64,8 @@ export async function GET(req: Request, { params }: Ctx) {
           telefone,
           canal: p.canal,
           criadoEm: p.criadoEm,
+          // o cliente pediu para desistir da compra pelo site (direito de arrependimento)
+          querDesistir: !!p.arrependimentoEm,
           linkPainel: `${urlPublica()}/admin/pedidos/${p.id}`,
         })),
       );

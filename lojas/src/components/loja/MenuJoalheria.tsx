@@ -104,6 +104,9 @@ export function MenuJoalheria({ base, nome, logo, categorias, menu, paginas, wha
                       {m.nome}
                     </Link>
                   ))}
+                  <Link href={`${base}/conta`} onClick={fechar} className={pequeno}>
+                    Minha conta
+                  </Link>
                   <Link href={`${base}/carrinho`} onClick={fechar} className={pequeno}>
                     Sacola
                   </Link>

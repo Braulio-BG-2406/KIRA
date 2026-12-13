@@ -51,7 +51,13 @@ export function CabecalhoRelojoaria({
               <span className="pl-[0.45em] text-[15px] uppercase tracking-[0.45em] sm:text-[17px]">{nome}</span>
             )}
           </Link>
-          <div className="flex justify-end">
+          <div className="flex items-center justify-end gap-4 sm:gap-6">
+            <Link href={`${base}/conta`} className="flex items-center text-stone-700 hover:text-stone-950" aria-label="Minha conta" title="Minha conta">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
+                <circle cx="12" cy="8.5" r="3.8" />
+                <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+              </svg>
+            </Link>
             <IconeCarrinho slug={slug} base={base} />
           </div>
         </div>

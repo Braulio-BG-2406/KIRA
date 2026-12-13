@@ -20,7 +20,7 @@ type Props = {
   icones: Icones;
 };
 
-/** cabeçalho escuro: logo à esquerda, menu no meio, busca e sacola à direita */
+/** cabeçalho escuro: logo à esquerda, menu no meio, busca, conta e sacola à direita */
 export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, paginas, whatsapp, instagram, palavra, todas, icones }: Props) {
   const link = "text-[14px] text-[#f3efe6]/90 transition hover:text-[#c5a978]";
   return (
@@ -53,6 +53,9 @@ export function CabecalhoJoalheria({ slug, base, nome, logo, categorias, menu, p
           <Link href={`${base}/busca`} className={`${link} group flex items-center gap-2`} aria-label="Buscar">
             <BotaoIcone chave="busca" imagem={icones.imagens.busca} tamanho="p" />
             <span className="hidden sm:inline">Buscar</span>
+          </Link>
+          <Link href={`${base}/conta`} className={`${link} group flex`} aria-label="Minha conta" title="Minha conta">
+            <BotaoIcone chave="conta" imagem={icones.imagens.conta} tamanho="p" />
           </Link>
           <IconeCarrinho slug={slug} base={base} imagem={icones.imagens.sacola} botao />
           <MenuJoalheria imagemBotao={icones.imagens.menu} marcas={icones.marcas} imagens={{ whatsapp: icones.imagens.whatsapp, instagram: icones.imagens.instagram }} estilo={varsDosIcones(icones)} base={base} nome={nome} logo={logo} categorias={categorias} menu={menu} paginas={paginas} whatsapp={whatsapp} instagram={instagram} palavra={palavra} todas={todas} />

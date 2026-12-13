@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BotaoCookies } from "./Rastreamento";
 import type { Categoria } from "./tipos";
 
 /** rodapé de relojoaria: nome espaçado, coleções, atendimento e formas de pagamento */
@@ -10,6 +11,7 @@ export function RodapeRelojoaria({
   whatsapp,
   instagram,
   email,
+  empresa,
   parcelas,
   paginas = [],
 }: {
@@ -20,6 +22,8 @@ export function RodapeRelojoaria({
   whatsapp: string | null;
   instagram: string | null;
   email: string | null;
+  /** razão social, CNPJ e endereço numa linha (obrigatório por lei) */
+  empresa?: string;
   parcelas: number;
   /** páginas institucionais (quem somos, entregas, trocas, termos, privacidade) */
   paginas?: { nome: string; href: string }[];
@@ -68,6 +72,9 @@ export function RodapeRelojoaria({
             <Link href={`${base}/pedido`} className={link}>
               Acompanhar pedido
             </Link>
+            <Link href={`${base}/conta`} className={link}>
+              Minha conta
+            </Link>
             <Link href={`${base}/carrinho`} className={link}>
               Sacola
             </Link>
@@ -91,7 +98,8 @@ export function RodapeRelojoaria({
           </div>
         </div>
         <p className="border-t border-white/10 pt-8 text-center text-xs tracking-[0.1em] text-white/40">
-          © {new Date().getFullYear()} {nome} · Compra segura
+          {empresa || nome}
+          {email ? ` · ${email}` : ""} · © {new Date().getFullYear()} · Compra segura · <BotaoCookies />
         </p>
       </div>
     </footer>

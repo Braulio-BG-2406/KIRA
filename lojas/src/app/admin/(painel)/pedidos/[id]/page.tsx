@@ -38,6 +38,13 @@ export default async function Pedido({ params, searchParams }: { params: Promise
         <Imprimir />
       </Cabecalho>
       <Aviso ok={sp.ok} erro={sp.erro} />
+      {pedido.arrependimentoEm && pedido.status !== "cancelado" && (
+        <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-800">
+          <strong>O cliente pediu para desistir da compra</strong> em {formatarDataHora(pedido.arrependimentoEm)} (direito de arrependimento, CDC art. 49)
+          {pedido.arrependimentoMotivo ? `. Motivo: ${pedido.arrependimentoMotivo}` : ""}. Pela lei, a loja combina a devolução sem custo para o cliente e devolve o valor pago inteiro, inclusive o
+          frete. Depois de receber a peça, cancele o pedido (o estoque volta) e faça o reembolso.
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">

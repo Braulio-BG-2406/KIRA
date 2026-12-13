@@ -10,6 +10,7 @@ import { urlDaLoja } from "@/lib/dominios";
 import { dentroDoLimite, ipDe } from "@/lib/limite";
 import { soDigitos } from "@/lib/texto";
 import { agendarSincronizacao } from "@/lib/canais/agendar";
+import { contaAtual } from "@/lib/conta-sessao";
 
 const texto = (max: number) => z.string().trim().min(1).max(max);
 
@@ -57,13 +58,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     (d.pagamento === "mercadopago" && (await tokenMercadoPago(loja))) ||
     (d.pagamento === "whatsapp" && loja.whatsapp);
   if (!pagamentoOk) return Response.json({ erro: "Forma de pagamento indisponível." }, { status: 400 });
+  // cliente logado: o pedido entra na conta e o e-mail é sempre o da conta
+  const conta = await contaAtual(loja);
+  const cliente = conta ? { ...d.cliente, email: conta.email } : d.cliente;
 
   let pedido;
   try {
     pedido = await criarPedido({
       lojaId: loja.id,
       canal: "site",
-      cliente: d.cliente,
+      cliente,
+      contaClienteId: conta?.id ?? null,
       itens: d.itens,
       entrega:
         d.entrega.metodo === "entrega"
@@ -85,7 +90,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       const pref = await criarPreferencia({
         loja,
         pedido,
-        cliente: d.cliente,
+        cliente,
         urlPedido: `${urlDaLoja(loja.slug)}/pedido/${pedido.codigo}`,
       });
       await db.update(pedidos).set({ mpPreferenciaId: pref.id }).where(eq(pedidos.id, pedido.id));

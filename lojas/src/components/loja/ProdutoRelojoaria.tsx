@@ -116,7 +116,7 @@ export function ProdutoRelojoaria({
                 {loja.frete.retirada.ativo && <li>Retirada: {loja.frete.retirada.endereco || "combine pelo WhatsApp"}.</li>}
                 <li>Até 7 dias depois de receber para trocar ou devolver.</li>
                 {loja.pixChave && loja.descontoPixPct > 0 && <li>{loja.descontoPixPct}% de desconto no Pix.</li>}
-                {parc && <li>Ou em até {parc.vezes}x sem juros no cartão.</li>}
+                {parc && <li>Ou em até {parc.vezes}x de {formatarReais(parc.valor)} sem juros no cartão (total {formatarReais(p.precoMin)}).</li>}
               </ul>
             </Secao>
           </div>

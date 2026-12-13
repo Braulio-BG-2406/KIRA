@@ -14,7 +14,8 @@ import { paginasDaLoja } from "@/lib/paginas";
 import { RegistrarApp } from "@/components/loja/RegistrarApp";
 import { palavrasDoTema } from "@/components/loja/CatalogoPaginado";
 import { formatarReais } from "@/lib/dinheiro";
-import { Rastreamento } from "@/components/loja/Rastreamento";
+import { BotaoCookies, Rastreamento } from "@/components/loja/Rastreamento";
+import { empresaDaLoja, empresaEmUmaLinha } from "@/lib/empresa";
 import { rastreamentoSeguro } from "@/lib/rastreamento";
 import { tokenMercadoPago } from "@/lib/mercadopago";
 import { avaliacoesPublicas } from "@/lib/avaliacoes";
@@ -63,6 +64,8 @@ export default async function LayoutLoja({ children, params }: Props) {
   const visual = visualDaLoja(slug);
   const paginas = paginasDaLoja(slug);
   const linksPaginas = (grupo: "institucional" | "ajuda") => paginas.filter((p) => p.grupo === grupo).map((p) => ({ nome: p.titulo, href: `/${p.slug}` }));
+  const empresa = empresaEmUmaLinha(empresaDaLoja(loja));
+  const privacidade = paginas.some((p) => p.slug === "privacidade") ? `${base}/privacidade` : null;
   const gratis = loja.frete.entrega.ativo ? loja.frete.entrega.gratisAcimaCentavos : null;
   const avisos = [
     gratis != null ? `Frete grátis acima de ${formatarReais(gratis)}` : "Enviamos para todo o Brasil",
@@ -73,7 +76,7 @@ export default async function LayoutLoja({ children, params }: Props) {
 
   return (
     <div style={estilo} data-tema={loja.tema} className="flex min-h-screen flex-col">
-      <Rastreamento r={rastreamentoSeguro(loja.rastreamento)} />
+      <Rastreamento r={rastreamentoSeguro(loja.rastreamento)} privacidade={privacidade} />
       {visual.app && <RegistrarApp />}
       {joalheria ? (
         <CabecalhoJoalheria
@@ -115,7 +118,13 @@ export default async function LayoutLoja({ children, params }: Props) {
             <form action={`${base}/busca`} className="ml-auto hidden max-w-xs flex-1 sm:block">
               <input name="q" placeholder="Buscar produtos" className="campo text-stone-900" aria-label="Buscar produtos" />
             </form>
-            <div className="ml-auto sm:ml-0">
+            <div className="ml-auto flex items-center gap-3 sm:ml-0">
+              <Link href={`${base}/conta`} aria-label="Minha conta" title="Minha conta" className={moderno ? "text-white hover:text-destaque" : "text-stone-700 hover:text-marca"}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                  <circle cx="12" cy="8.5" r="3.8" />
+                  <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+                </svg>
+              </Link>
               <IconeCarrinho slug={slug} base={base} />
             </div>
           </div>
@@ -148,7 +157,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           whatsapp={loja.whatsapp ? linkWhatsapp(loja.whatsapp) : null}
           instagram={instagram ?? null}
           email={loja.email}
-          empresa={visual.empresa}
+          empresa={empresa}
           cartao={!!mp}
           pix={!!mp || !!loja.pixChave}
           parcelas={loja.parcelasSemJuros}
@@ -166,6 +175,7 @@ export default async function LayoutLoja({ children, params }: Props) {
           email={loja.email}
           parcelas={loja.parcelasSemJuros}
           paginas={paginas.map((p) => ({ nome: p.titulo, href: `/${p.slug}` }))}
+          empresa={empresa}
         />
       ) : (
         <footer className="mt-16 bg-marca text-white/80">
@@ -193,10 +203,14 @@ export default async function LayoutLoja({ children, params }: Props) {
               <Link className="block hover:text-white" href={`${base}/pedido`}>
                 Acompanhar pedido
               </Link>
+              <Link className="block hover:text-white" href={`${base}/conta`}>
+                Minha conta
+              </Link>
             </div>
           </div>
-          <p className="border-t border-white/10 py-4 text-center text-xs text-white/50">
-            © {new Date().getFullYear()} {loja.nome}
+          <p className="border-t border-white/10 px-4 py-4 text-center text-xs text-white/50">
+            {empresa || loja.nome}
+            {loja.email ? ` · ${loja.email}` : ""} · © {new Date().getFullYear()} · <BotaoCookies />
           </p>
         </footer>
       )}

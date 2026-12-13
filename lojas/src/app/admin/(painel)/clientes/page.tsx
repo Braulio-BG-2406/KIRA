@@ -47,7 +47,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
             <tbody>
               {lista.map(({ c, pedidos: n, total, ultimo }) => (
                 <tr key={c.id} className="hover:bg-stone-50">
-                  <td><Link href={`/admin/clientes/${c.id}`} className="font-medium hover:underline">{c.nome}</Link></td>
+                  <td><Link href={`/admin/clientes/${c.id}`} className="font-medium hover:underline">{c.nome}</Link>{c.senhaHash && <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-600">conta no site</span>}</td>
                   <td className="text-stone-600">{c.telefone ?? c.email ?? "—"}</td>
                   <td className="text-right tabular-nums">{n}</td>
                   <td className="text-right tabular-nums">{formatarReais(total)}</td>

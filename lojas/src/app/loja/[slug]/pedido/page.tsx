@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { baseDaLoja } from "@/lib/lojas";
 import { PedidosDoAparelho } from "@/components/loja/MeusPedidos";
@@ -19,6 +20,13 @@ export default async function BuscarPedido({ params, searchParams }: { params: P
         <input name="codigo" className="campo" placeholder="Código do pedido" required aria-label="Código do pedido" />
         <button className="botao-primario">Ver</button>
       </form>
+      <p className="mt-6 text-sm text-stone-600">
+        Tem conta?{" "}
+        <Link href={`${base}/conta`} className="underline">
+          Veja todos os seus pedidos em Minha conta
+        </Link>
+        .
+      </p>
       <PedidosDoAparelho slug={slug} base={base} />
     </div>
   );

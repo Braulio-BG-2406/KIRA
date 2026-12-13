@@ -30,6 +30,13 @@ export async function acaoSalvarLoja(fd: FormData) {
       if (!uf || !UFS.includes(uf.toUpperCase()) || v == null) throw new ErroNegocio(`Frete por estado: não entendi "${linha.trim()}". Use SP=15,90.`);
       porUF[uf.toUpperCase()] = v;
     }
+    const documento = soDigitos(texto(fd, "empresaDocumento"));
+    if (documento && documento.length !== 11 && documento.length !== 14) throw new ErroNegocio("CNPJ (14 números) ou CPF (11 números) inválido.");
+    const empresa = {
+      razao: texto(fd, "empresaRazao").slice(0, 160),
+      documento,
+      endereco: texto(fd, "empresaEndereco").slice(0, 300),
+    };
     const frete: ConfigFrete = {
       retirada: { ativo: marcado(fd, "retiradaAtivo"), endereco: texto(fd, "retiradaEndereco") },
       entrega: {
@@ -60,6 +67,7 @@ export async function acaoSalvarLoja(fd: FormData) {
         estoqueMinimo: Math.max(0, inteiro(fd, "estoqueMinimo", 3)),
         horasReserva: Math.min(24 * 30, Math.max(1, inteiro(fd, "horasReserva", 48))),
         frete,
+        empresa,
       })
       .where(eq(lojas.id, loja.id));
   }, "Configurações salvas.");

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { contexto } from "@/lib/painel";
-import { resumoDaLoja, pedidosRecentes } from "@/lib/consultas";
+import { desistenciasAbertas, resumoDaLoja, pedidosRecentes } from "@/lib/consultas";
+import { empresaDaLoja, faltaNaEmpresa } from "@/lib/empresa";
 import { cancelarPedidosVencidos } from "@/lib/pedidos";
 import { agendarSincronizacao } from "@/lib/canais/agendar";
 import { resumoDoMes } from "@/lib/financeiro";
@@ -13,11 +14,13 @@ export default async function Inicio() {
   const { loja } = await contexto();
   // aproveita a visita para liberar o estoque dos pedidos que não foram pagos a tempo
   if ((await cancelarPedidosVencidos()) > 0) agendarSincronizacao();
-  const [r, fin, atencao] = await Promise.all([
+  const [r, fin, atencao, desistencias] = await Promise.all([
     resumoDaLoja(loja),
     resumoDoMes(loja.id, hojeSP().slice(0, 7)),
     pedidosRecentes(loja.id, ["aguardando_pagamento", "pago", "separacao"], 12),
+    desistenciasAbertas(loja.id),
   ]);
+  const falta = faltaNaEmpresa(empresaDaLoja(loja), loja.email);
 
   return (
     <>
@@ -33,6 +36,24 @@ export default async function Inicio() {
         <Indicador rotulo="Lucro bruto no mês" valor={formatarReais(r.mes.lucroBrutoCentavos)} detalhe="vendas menos o custo das peças" />
         <Indicador rotulo="Para enviar" valor={String(r.aEnviar)} detalhe={r.aguardandoPagamento ? `+ ${r.aguardandoPagamento} aguardando pagamento` : "nenhum aguardando pagamento"} />
       </div>
+      {desistencias.length > 0 && (
+        <div className="mt-3 rounded-md bg-red-50 px-4 py-2 text-sm text-red-800">
+          Cliente pediu para desistir da compra (prazo de 7 dias, CDC art. 49):{" "}
+          {desistencias.map((d, i) => (
+            <span key={d.id}>
+              {i > 0 && ", "}
+              <Link href={`/admin/pedidos/${d.id}`} className="font-medium underline">
+                pedido #{d.numero}
+              </Link>
+            </span>
+          ))}
+        </div>
+      )}
+      {falta.length > 0 && (
+        <Link href="/admin/configuracoes" className="mt-3 block rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800 hover:bg-amber-100">
+          A lei exige que o site mostre quem vende. Falta: {falta.join(", ")} →
+        </Link>
+      )}
       {fin.aPagar > 0 && (
         <Link href="/admin/financeiro" className="mt-3 block rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800 hover:bg-amber-100">
           {formatarReais(fin.aPagar)} em contas a pagar neste mês →

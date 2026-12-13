@@ -1,12 +1,12 @@
 /**
  * Páginas institucionais de cada loja (quem somos, entregas, trocas, termos, privacidade...).
  * Os textos ficam no código, como a identidade visual (src/lib/visual.ts). Placeholders trocados na hora:
- * {loja} nome, {razao}, {cnpj}, {endereco}, {email}, {whatsapp}, {instagram}, {gratis} (frete grátis),
+ * {loja} nome, {razao}, {cnpj}, {documento} ("CNPJ 00..." ou "CPF ..."), {endereco}, {email}, {whatsapp}, {instagram}, {gratis} (frete grátis),
  * {prazoEntrega}, {horasReserva} e {parcelas}.
  */
 import type { Loja } from "@/db/schema";
 import { formatarReais } from "./dinheiro";
-import { visualDaLoja } from "./visual";
+import { empresaDaLoja } from "./empresa";
 
 export type Bloco = { titulo?: string; texto?: string[]; lista?: string[] };
 export type Pagina = { slug: string; titulo: string; subtitulo?: string; versao?: string; blocos: Bloco[]; grupo: "institucional" | "ajuda" };
@@ -14,7 +14,7 @@ export type Pagina = { slug: string; titulo: string; subtitulo?: string; versao?
 // cada dado numa linha: a que ficar sem dado (ex.: loja ainda sem CNPJ) some sozinha
 const CONTATO: Bloco = {
   titulo: "Quem vende",
-  texto: ["{razao}", "CNPJ {cnpj}", "{endereco}", "E-mail: {email}", "WhatsApp: {whatsapp}"],
+  texto: ["{razao}", "{documento}", "{endereco}", "E-mail: {email}", "WhatsApp: {whatsapp}"],
 };
 
 const INFINITE: Pagina[] = [
@@ -182,7 +182,8 @@ const INFINITE: Pagina[] = [
       {
         titulo: "Como pedir",
         lista: [
-          "Fale com a loja pelo WhatsApp ou e-mail informando o código do pedido.",
+          "Para desistir da compra (arrependimento): abra a página do pedido no site e use “Desistir da compra”. Você recebe um protocolo na hora. Também vale pedir pelo WhatsApp ou e-mail.",
+          "Para troca ou defeito: fale com a loja pelo WhatsApp ou e-mail informando o código do pedido.",
           "Diga o motivo (arrependimento, defeito, peça errada) e, se possível, envie fotos.",
           "Enviamos as instruções para a devolução. No arrependimento, no defeito e na peça errada, o frete de volta fica por nossa conta.",
           "Depois que a peça chega e é conferida, fazemos a troca ou o reembolso em até 5 dias, pelo mesmo meio de pagamento usado na compra.",
@@ -278,7 +279,7 @@ const INFINITE: Pagina[] = [
     slug: "privacidade",
     grupo: "ajuda",
     titulo: "Política de privacidade",
-    versao: "Versão 2026-12-07",
+    versao: "Versão 2026-12-13",
     blocos: [
       { ...CONTATO, titulo: "Quem cuida dos seus dados", texto: ["O controlador dos dados pessoais tratados neste site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), é:", ...CONTATO.texto!] },
       {
@@ -310,7 +311,7 @@ const INFINITE: Pagina[] = [
       {
         titulo: "Cookies e sacola",
         texto: [
-          "A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras.",
+          "A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. Ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) só são ligadas se você aceitar no aviso de cookies, e você pode mudar a escolha a qualquer momento pelo link “Cookies” no rodapé.",
         ],
       },
       {
@@ -413,7 +414,8 @@ const BG: Pagina[] = [
       {
         titulo: "Como pedir",
         lista: [
-          "Fale com a loja informando o código do pedido e o motivo, de preferência com fotos.",
+          "Para desistir da compra (arrependimento): abra a página do pedido no site e use “Desistir da compra”. Você recebe um protocolo na hora. Também vale pedir pelo WhatsApp ou e-mail.",
+          "Para troca ou defeito: fale com a loja informando o código do pedido e o motivo, de preferência com fotos.",
           "Enviamos as instruções para a devolução. No arrependimento e no defeito, o frete de volta fica por nossa conta.",
           "Depois que o produto chega e é conferido, fazemos a troca ou o reembolso em até 5 dias, pelo mesmo meio de pagamento usado na compra.",
         ],
@@ -459,7 +461,7 @@ const BG: Pagina[] = [
     slug: "privacidade",
     grupo: "ajuda",
     titulo: "Política de privacidade",
-    versao: "Versão 2026-12-07",
+    versao: "Versão 2026-12-13",
     blocos: [
       { ...CONTATO, titulo: "Quem cuida dos seus dados", texto: ["O controlador dos dados pessoais tratados neste site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018), é:", ...CONTATO.texto!] },
       {
@@ -483,7 +485,7 @@ const BG: Pagina[] = [
         texto: ["Não vendemos nem compartilhamos seus dados para publicidade."],
       },
       { titulo: "Com quem compartilhamos", texto: ["Com o Mercado Pago (quando você paga por ele) e com a transportadora, apenas o necessário para cobrar e entregar."] },
-      { titulo: "Cookies e sacola", texto: ["A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. O site pode usar ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) para medir visitas e compras."] },
+      { titulo: "Cookies e sacola", texto: ["A sacola fica guardada no seu próprio navegador, e o checkout pode lembrar nele os dados da última compra (dá para desmarcar). Quem entra na conta recebe um cookie de login, que só serve para manter você conectado. Ferramentas de estatística e de anúncios (como Google Analytics e Pixel da Meta) só são ligadas se você aceitar no aviso de cookies, e você pode mudar a escolha a qualquer momento pelo link “Cookies” no rodapé."] },
       {
         titulo: "Seus direitos",
         texto: ["Você pode pedir acesso, correção, portabilidade, eliminação ou bloqueio dos seus dados (LGPD, art. 18) pelos canais de atendimento. Respondemos em até 15 dias. Se não ficar satisfeito, pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD)."],
@@ -515,7 +517,7 @@ export function preencherOuNada(texto: string, loja: Loja): string | null {
 }
 
 export function preencher(texto: string, loja: Loja, vazio?: () => void): string {
-  const v = visualDaLoja(loja.slug);
+  const emp = empresaDaLoja(loja);
   const entrega = loja.frete.entrega;
   const gratis =
     entrega.ativo && entrega.gratisAcimaCentavos != null
@@ -523,9 +525,10 @@ export function preencher(texto: string, loja: Loja, vazio?: () => void): string
       : "O valor do frete aparece no checkout, antes da confirmação.";
   const mapa: Record<string, string> = {
     loja: loja.nome,
-    razao: v.empresa?.razao ?? loja.nome,
-    cnpj: v.empresa?.cnpj ?? "",
-    endereco: v.empresa?.endereco ?? "",
+    razao: emp.razao || loja.nome,
+    cnpj: emp.documento,
+    documento: emp.rotuloDocumento ? `${emp.rotuloDocumento} ${emp.documento}` : "",
+    endereco: emp.endereco,
     email: loja.email ?? "",
     whatsapp: formatarWhatsapp(loja.whatsapp),
     instagram: (loja.instagram ?? "").replace(/^@/, ""),

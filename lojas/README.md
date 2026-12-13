@@ -255,7 +255,7 @@ O cliente pode comprar sem cadastro (como sempre) ou criar uma conta com e-mail 
 - **Painel**: em Clientes aparece "conta no site". Na ficha do cliente, **Gerar senha provisória** resolve o "esqueci a senha": a loja manda a senha pelo WhatsApp e o cliente troca em Minha conta.
 - **Banco**: migração `drizzle/0012_conta_do_cliente.sql` (campos novos em `clientes` e tabela `sessoes_clientes`). Roda sozinha ao subir o serviço `migrar`.
 
-### Atualizar a VPS para esta versão
+### Atualizar a VPS para esta versão (conta do cliente e leis brasileiras)
 
 Como root, um comando por vez:
 
@@ -268,7 +268,7 @@ docker compose exec -T db pg_dump -U lojas lojas | gzip > /root/backup-lojas-ant
 ```
 
 ```bash
-git fetch --depth 1 origin claude/conta-cliente-lojas && git reset --hard FETCH_HEAD
+git fetch --depth 1 origin claude/lojas-leis-brasileiras && git reset --hard FETCH_HEAD
 ```
 
 ```bash
@@ -280,6 +280,19 @@ docker compose logs --tail 20 migrar
 ```
 
 O último mostra as migrações aplicadas. O `.env` (tokens do Mercado Pago, senhas) não é mexido.
+
+## Leis brasileiras (consumidor e LGPD)
+
+O que o site faz para cumprir a lei:
+
+- **Quem vende** (Decreto 7.962/2013, art. 2º): razão social, CNPJ ou CPF, endereço e e-mail no rodapé de todas as páginas. São preenchidos em **Configurações → Loja → Quem vende**. Enquanto faltar algum dado, o Início e as Configurações do painel avisam.
+- **Direito de arrependimento** (CDC art. 49 e Decreto 7.962, art. 5º): na página do pedido, o cliente usa **Desistir da compra**, até 7 dias depois de receber, em compra pelo site, WhatsApp ou Instagram. Ele recebe um protocolo na hora. A loja vê o aviso no Início, na lista e no pedido, e a Kira recebe `querDesistir: true` em `/api/kira/pedidos`. Quando a peça voltar, a loja cancela o pedido (o estoque volta) e faz o reembolso integral, inclusive do frete.
+- **Antes de fechar o pedido** (Decreto 7.962, art. 4º): o checkout mostra o resumo com valores, frete e prazo, os termos de compra e o prazo de 7 dias para desistir.
+- **Preço parcelado** (Decreto 5.903/2006): onde aparece o parcelamento, mostra o valor de cada parcela e o total. Só use "sem juros" se o Mercado Pago estiver configurado para a loja pagar os juros.
+- **Cookies** (LGPD e guia de cookies da ANPD): Google Analytics e Pixel da Meta só carregam depois que o visitante aceita. A escolha muda pelo link "Cookies" no rodapé.
+- **Conta e dados pessoais**: aceite da política de privacidade, exclusão da conta pelo cliente e senha protegida (veja "Conta do cliente").
+
+Fica a cargo da loja: emitir a nota fiscal, responder pedidos de dados pessoais em até 15 dias e manter os textos das páginas de termos, troca e privacidade de acordo com o que a loja pratica. Vale uma revisão de um advogado ou contador.
 
 ## Ainda não faz (próximos passos)
 

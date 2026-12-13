@@ -93,6 +93,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                     <Link href={`/admin/pedidos/${p.id}`} className="font-medium underline-offset-2 hover:underline">
                       #{p.numero}
                     </Link>
+                    {p.arrependimentoEm && p.status !== "cancelado" && <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-[11px] text-red-700">quer desistir</span>}
                   </td>
                   <td className="whitespace-nowrap text-stone-500">{formatarDataHora(p.criadoEm)}</td>
                   <td>{cliente ?? "—"}</td>

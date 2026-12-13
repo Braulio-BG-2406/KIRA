@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BotaoCookies } from "./Rastreamento";
 import type { Categoria } from "./tipos";
 import { FormasDePagamento, SeloSiteSeguro } from "./SelosConfianca";
 import { BotaoIcone } from "./BotaoIcone";
@@ -15,7 +16,8 @@ type Props = {
   whatsapp: string | null;
   instagram: string | null;
   email: string | null;
-  empresa?: { razao: string; cnpj: string; endereco: string };
+  /** razão social, CNPJ e endereço numa linha (obrigatório por lei) */
+  empresa?: string;
   /** Mercado Pago ligado: aceita cartão de crédito e boleto */
   cartao: boolean;
   pix: boolean;
@@ -129,7 +131,8 @@ export function RodapeJoalheria({ nome, slogan, logo, base, categorias, instituc
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#30302d] pt-6 text-[12px] text-[#8a857c]">
           <p>
-            {empresa ? `${empresa.razao} · CNPJ ${empresa.cnpj} · ${empresa.endereco}` : nome} · © {new Date().getFullYear()}
+            {empresa || nome}
+            {email ? ` · ${email}` : ""} · © {new Date().getFullYear()} · <BotaoCookies />
           </p>
           <a href="#" className="flex items-center gap-2 text-[#c2bdb4] hover:text-[#f3efe6]">
             Voltar ao topo <span aria-hidden>↑</span>

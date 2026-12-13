@@ -92,6 +92,13 @@
       "when": 1796661396940,
       "tag": "0012_conta_do_cliente",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797161974904,
+      "tag": "0013_leis_do_consumidor",
+      "breakpoints": true
     }
   ]
 }

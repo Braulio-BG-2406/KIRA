@@ -28,7 +28,8 @@ export default async function PaginaCheckout({ params }: { params: Promise<{ slu
   }
   const base = await baseDaLoja(slug);
   const conta = await contaAtual(loja);
-  const privacidade = paginasDaLoja(slug).some((p) => p.slug === "privacidade") ? `${base}/privacidade` : null;
+  const existe = (pg: string) => (paginasDaLoja(slug).some((p) => p.slug === pg) ? `${base}/${pg}` : null);
+  const privacidade = existe("privacidade");
   if (loja.whatsapp) pagamentos.push({ id: "whatsapp", nome: "Combinar pelo WhatsApp", detalhe: "A gente fala com você para acertar o pagamento." });
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
@@ -40,6 +41,8 @@ export default async function PaginaCheckout({ params }: { params: Promise<{ slu
         descontoPixPct={loja.pixChave ? loja.descontoPixPct : 0}
         conta={conta && { nome: conta.nome, email: conta.email, telefone: conta.telefone, documento: conta.documento, enderecos: conta.enderecos }}
         privacidade={privacidade}
+        termos={existe("termos")}
+        troca={existe("troca-e-devolucao")}
       />
     </div>
   );
